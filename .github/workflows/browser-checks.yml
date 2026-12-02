@@ -216,7 +216,7 @@ jobs:
               await book.getByRole('button',{name:'تقرير الإنجاز'}).click();
               await book.getByText('أفضل درجة',{exact:true}).waitFor();
               await book.getByRole('button',{name:'إغلاق الملزمة'}).click();
-              await page.locator('#studentWorkbooks summary').getByText('Unit 6',{exact:true}).click();
+              await third.locator('summary').getByText('Unit 6',{exact:true}).click();
               await third.getByRole('button',{name:/Interactive Workbook/}).last().click();
               await book.getByRole('heading',{name:'The Gender Divide'}).waitFor();
               assert.equal(await book.locator('[data-lesson]').count(),7);
