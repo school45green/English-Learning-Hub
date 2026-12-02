@@ -41,3 +41,25 @@
 .workbook-dialog [hidden] { display: none; }
 .workbook-dialog label { display: block; margin-block: 7px; }
 .workbook-dialog textarea,.workbook-dialog select { max-width: 100%; }
+
+.workbook-unit6 {
+  border-color:#95cdc8;
+  background:linear-gradient(140deg,#f2fffd,#f8f0ff 52%,#fff3e8);
+}
+.workbook-unit6 .workbook-heading { background:linear-gradient(120deg,#bce9e3,#e8d9fa,#ffddcc); }
+.workbook-unit6 .workbook-button,.workbook-unit6 .workbook-tile {
+  background:#e8f8f5;
+  border-color:#80b7b1;
+}
+.workbook-unit6 .workbook-button:hover,.workbook-unit6 .workbook-tile:hover { background:#fbe5d8; }
+.workbook-unit6 .workbook-tile:nth-child(3n+2) { background:#f0e7fa; }
+.workbook-unit6 .workbook-tile:nth-child(3n+3) { background:#fff0e7; }
+.workbook-unit6 .workbook-cards article { background:#f0f9f8; }
+.workbook-cover { display:block; width:100%; height:auto; border-radius:14px; margin-block-start:10px; }
+.workbook-drop {
+  padding:12px;
+  border:2px dashed #5c9992;
+  border-radius:12px;
+  text-align:center;
+  margin-block:8px;
+}

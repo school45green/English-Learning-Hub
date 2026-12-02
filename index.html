@@ -253,14 +253,20 @@ async function studentWorkbooks(root,code){
   try{
     const books=await options.rpc('catalog',{});
     if(!root.isConnected)return;
-    for(const book of books||[]){
-      const course=document.createElement('details');
+    const byCourse=new Map();
+    const label=name=>{const summary=document.createElement('summary');summary.textContent=name;return summary};
+    for(const book of [...(books||[])].sort((a,b)=>a.unit-b.unit)){
+      if(!byCourse.has(book.course)){
+        const course=document.createElement('details');
+        course.className='secure-card';
+        course.append(label(book.course));
+        byCourse.set(book.course,course);
+        root.append(course);
+      }
       const unit=document.createElement('details');
-      course.className=unit.className='secure-card';
-      const label=name=>{const summary=document.createElement('summary');summary.textContent=name;return summary};
+      unit.className='secure-card';
       unit.append(label('Unit '+book.unit),workbookLink(book,options));
-      course.append(label(book.course),unit);
-      root.append(course);
+      byCourse.get(book.course).append(unit);
     }
   }catch(error){if(root.isConnected)root.textContent='تعذّر تحميل الملزمة: '+error.message}
 }

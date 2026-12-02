@@ -2,7 +2,9 @@ import {printPrivateTable,downloadWorkbook} from './spreadsheet.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button=(label,action)=>`<button type="button" class="workbook-button" data-workbook="${action}">${label}</button>`;
-const imageNames=['sneakers','brand','detergent','shampoo','car'];
+const defaultImages=['sneakers','brand','detergent','shampoo','car'];
+const unit6Images=['map-app','go-straight','turn-right','turn-left','directions'];
+const coverPath=new URL('./workbook/unit6-cover.webp',import.meta.url).href;
 const imagePath=name=>new URL('./workbook/'+name+'.webp',import.meta.url).href;
 const workbookTitle='الملزمة التفاعلية | Interactive Workbook';
 
@@ -11,12 +13,13 @@ export function workbookReport(rows=[]){
   root.className='workbook-report';
   const titles=['الطالبة','الفصل','الوحدة','الدرس','المحاولات','المكتملة','أفضل درجة','درجات المحاولات','حالة الدرس'];
   const classes=[...new Set(rows.map(r=>r.class_name))];
-  root.innerHTML='<label>الفصل <select><option value="">الكل</option>'+classes.map(c=>`<option>${escape(c)}</option>`).join('')+'</select></label>'+
+  root.innerHTML='<label>الفصل <select data-class><option value="">الكل</option>'+classes.map(c=>`<option>${escape(c)}</option>`).join('')+'</select></label><label>الدرس <select data-lesson-filter><option value="">الكل</option>'+[...new Map(rows.map(r=>[r.id||r.title,r.unit?'Unit '+r.unit+' · '+r.title:r.title]))].map(([id,title])=>'<option value="'+escape(id)+'">'+escape(title)+'</option>').join('')+'</select></label>'+
     '<p data-summary></p><div class="secure-table" data-table></div>'+button('طباعة / حفظ PDF','print')+button('Excel','excel');
   let data=[titles];
   const draw=()=>{
-    const chosen=root.querySelector('select').value;
-    const visible=rows.filter(r=>!chosen||r.class_name===chosen);
+    const chosen=root.querySelector('[data-class]').value;
+    const lesson=root.querySelector('[data-lesson-filter]').value;
+    const visible=rows.filter(r=>(!chosen||r.class_name===chosen)&&(!lesson||(r.id||r.title)===lesson));
     const published=visible.filter(r=>r.published);
     const done=published.filter(r=>r.completed>0).length;
     root.querySelector('[data-summary]').textContent=visible.length?`الإنجاز ${done} من ${published.length} تكليفًا منشورًا (${published.length?Math.round(done*100/published.length):0}٪)`:'لا توجد نتائج متاحة.';
@@ -24,7 +27,8 @@ export function workbookReport(rows=[]){
     root.querySelector('[data-table]').innerHTML='<table><thead><tr>'+titles.map(v=>`<th>${escape(v)}</th>`).join('')+'</tr></thead><tbody>'+
       data.slice(1).map(row=>'<tr>'+row.map(v=>`<td>${escape(v)}</td>`).join('')+'</tr>').join('')+'</tbody></table>';
   };
-  root.querySelector('select').onchange=draw;draw();
+  for(const select of root.querySelectorAll('select'))select.onchange=draw;
+  draw();
   root.querySelector('[data-workbook=print]').onclick=()=>printPrivateTable(workbookTitle+' — تقرير الإنجاز',data);
   root.querySelector('[data-workbook=excel]').onclick=()=>downloadWorkbook('workbook-results.xlsx','الملزمة',data);
   return root;
@@ -54,9 +58,11 @@ export function workbookLink(book,options){
 
 function openWorkbook(book,{rpc,teacher=false,classes=[],students=[]},entry){
   const dialog=document.createElement('dialog');
-  dialog.className='workbook-dialog';dialog.setAttribute('aria-label',workbookTitle);
+  const themed=book.id==='mg3-u6';
+  const imageNames=themed?unit6Images:defaultImages;
+  dialog.className='workbook-dialog'+(themed?' workbook-unit6':'');dialog.setAttribute('aria-label',workbookTitle);
   dialog.innerHTML='<header class="workbook-heading"><span>🛒 '+escape(book.course)+' • Unit '+escape(book.unit)+'</span><h2 lang="en">'+escape(book.title)+'</h2>'+
-    '<p>'+workbookTitle+'</p>'+button('إغلاق الملزمة','close')+'</header><div class="workbook-content"><p role="status" data-message></p><div data-view></div></div>';
+    '<p>'+workbookTitle+'</p>'+button('إغلاق الملزمة','close')+(themed?'<img class="workbook-cover" src="'+coverPath+'" alt="">':'')+'</header><div class="workbook-content"><p role="status" data-message></p><div data-view></div></div>';
   entry.after(dialog);
   let audio;
   dialog.addEventListener('close',()=>{if(audio)void audio.close().catch(()=>{});dialog.remove();if(entry.isConnected)entry.focus()},{once:true});
@@ -86,20 +92,21 @@ function openWorkbook(book,{rpc,teacher=false,classes=[],students=[]},entry){
   }
 
   function wordCards(l){
-    const groups=l.position===1?book.vocabulary:l.position===5?book.vocabulary.slice(-1):[];
+    const groups=l.position===1?book.vocabulary:l.position===5?book.vocabulary.filter(g=>g.group.startsWith('Reading')):[];
     if(!groups.length)return '';
     return '<details class="secure-card"'+(l.position===1?' open':'')+'><summary>🃏 بطاقات المفردات</summary>'+
       groups.map(g=>`<h4 lang="en">${escape(g.group)}</h4><div class="workbook-cards">${g.words.map(w=>`<article><button type="button" class="workbook-button" data-say="${escape(w.word)}" aria-label="نطق ${escape(w.word)}">🔊</button><b lang="en" dir="ltr">${escape(w.word)}</b><p lang="en" dir="ltr">${escape(w.en)}</p><p>${escape(w.ar)}</p></article>`).join('')}</div>`).join('')+'</details>';
   }
 
   function play(lesson,state,preview=null){
+    const canDrag=themed&&['image','match'].includes(state.question?.type);
     const errors=state.step-state.score;
     show(back+`<h3 lang="en">${escape(lesson.title)}</h3><div class="workbook-progress"><span aria-label="القلوب"> ${'💗'.repeat(Math.max(0,3-errors))}${'🤍'.repeat(Math.min(3,errors))}</span><label>التقدم ${state.step} / ${state.total} <progress max="${state.total}" value="${state.step}"></progress></label></div>`+
       wordCards(lesson)+(preview?'<p>معاينة المعلمة دون حفظ محاولة</p>':'')+
       (state.completed?`<div class="secure-card"><h3>أحسنتِ! أكملتِ التدريب 🌟</h3><p>النتيجة ${state.score} من ${state.total}</p>${button('إعادة المحاولة','retry')}</div>`:
       `<section class="secure-card" data-question><p>${state.question.type==='image'?'مطابقة الصورة':state.question.type==='match'?'مطابقة المعنى':state.question.type==='correction'?'اختيار التصحيح المناسب':'اختيار من متعدد'}</p>
       <h4 lang="en" dir="ltr">${escape(state.question.prompt)}</h4>${state.question.type==='image'&&imageNames.includes(state.question.image)?`<img class="workbook-picture" src="${imagePath(state.question.image)}" alt="صورة المطابقة، سؤال ${state.step+1}">`:''}
-      <div class="workbook-choices" lang="en" dir="ltr">${state.question.choices.map((c,i)=>`<button type="button" class="workbook-button" data-choice="${i}">${escape(c)}</button>`).join('')}</div><p data-feedback role="status"></p><div data-next></div></section>`));
+      ${canDrag?'<p>اسحبي اختياركِ إلى الخانة أو اضغطي عليه مباشرة.</p><div class="workbook-drop" data-drop>أفلتي الإجابة هنا</div>':''}<div class="workbook-choices" lang="en" dir="ltr">${state.question.choices.map((c,i)=>`<button type="button" class="workbook-button" data-choice="${i}">${escape(c)}</button>`).join('')}</div><p data-feedback role="status"></p><div data-next></div></section>`));
     on('home',home);
     on('retry',async()=>play(lesson,preview?previewState(preview):await call('start',{id:lesson.id,retry:true}),preview));
     for(const b of view.querySelectorAll('[data-say]'))b.onclick=()=>{
@@ -108,6 +115,22 @@ function openWorkbook(book,{rpc,teacher=false,classes=[],students=[]},entry){
       window.speechSynthesis.cancel();window.speechSynthesis.speak(speech);
     };
     const choices=[...view.querySelectorAll('[data-choice]')];
+    const drop=view.querySelector('[data-drop]');
+    if(drop){
+      for(const choice of choices){
+        choice.draggable=true;
+        choice.ondragstart=e=>{if(!choice.disabled)e.dataTransfer.setData('application/x-workbook-choice',choice.dataset.choice)};
+      }
+      drop.ondragover=e=>{
+        if(e.dataTransfer.types.includes('application/x-workbook-choice'))e.preventDefault();
+      };
+      drop.ondrop=e=>{
+        e.preventDefault();
+        const value=e.dataTransfer.getData('application/x-workbook-choice');
+        const choice=value!==''?choices[Number(value)]:null;
+        if(choice&&!choice.disabled)choice.click();
+      };
+    }
     for(const b of choices)b.onclick=async()=>{
       choices.forEach(c=>c.disabled=true);
       if(!muted){

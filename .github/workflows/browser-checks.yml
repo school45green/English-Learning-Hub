@@ -51,20 +51,25 @@ jobs:
               rpc: async (name, args) => {
                 if(name==='hub_workbook'){
                   const op=args.p_op,d=args.p_data;
-                  if(op==='catalog')return {data:[{id:'mock',course:'Mega Goal 3',unit:5,title:'Do You Really Need It?',lessons:wbLessons,vocabulary:[{group:'Reading',words:[{word:'commercial',en:'an advertisement',ar:'إعلان تجاري'}]}]}]};
-                  if(op==='edit')return {data:{questions:sample,classes:['c2'],students:[],published:true,revision:0}};
+                  const u6=(d.id||'').startsWith('u6-');
+                  const questions=u6?[{...sample[0],image:'turn-right',choices:['Turn right','Turn left'],correct:'Turn right'},sample[1]]:sample;
+                  if(op==='catalog')return {data:[
+                    {id:'mock',course:'Mega Goal 3',unit:5,title:'Do You Really Need It?',lessons:wbLessons,vocabulary:[{group:'Reading',words:[{word:'commercial',en:'an advertisement',ar:'إعلان تجاري'}]}]},
+                    {id:'mg3-u6',course:'Mega Goal 3',unit:6,title:'The Gender Divide',lessons:wbLessons.map(l=>({...l,id:'u6-'+l.id})),vocabulary:[]}
+                  ]};
+                  if(op==='edit')return {data:{questions,classes:['c2'],students:[],published:true,revision:0}};
                   if(op==='save')return {data:{}};
                   if(op==='report')return {data:wbReport};
                   const key='workbook-'+d.id;
                   let state=JSON.parse(sessionStorage.getItem(key)||'{"step":0,"score":0}');
                   if(d.retry)state={step:0,score:0};
                   if(op==='answer'){
-                    state.correct=d.choice===sample[state.step].correct;state.expected=sample[state.step].correct;
+                    state.correct=d.choice===questions[state.step].correct;state.expected=questions[state.step].correct;
                     state.step++;state.score+=Number(state.correct);
                   }
                   sessionStorage.setItem(key,JSON.stringify(state));
-                  const q=sample[state.step];
-                  return {data:{...state,id:key,total:sample.length,completed:!q,question:q?{...q,correct:undefined}:null}};
+                  const q=questions[state.step];
+                  return {data:{...state,id:key,total:questions.length,completed:!q,question:q?{...q,correct:undefined}:null}};
                 }
                 if(name==='hub_learning_mirror'){
                   if(args.p_op==='vote')sessionStorage.setItem('mirror-vote','1');
@@ -182,7 +187,7 @@ jobs:
               await student.getByRole('button',{name:/مكتبة الوحدات/}).click();
               await page.locator('#studentWorkbooks summary').getByText('Mega Goal 3',{exact:true}).click();
               await page.locator('#studentWorkbooks summary').getByText('Unit 5',{exact:true}).click();
-              await page.locator('#studentWorkbooks').getByRole('button',{name:/Interactive Workbook/}).click();
+              await page.locator('#studentWorkbooks').getByRole('button',{name:/Interactive Workbook/}).first().click();
               const book=page.locator('.workbook-dialog');
               assert.equal(await book.locator('[data-lesson]').count(),7);
               await book.getByRole('button',{name:/Key Vocabulary/}).click();
@@ -204,6 +209,20 @@ jobs:
               await book.locator('[data-workbook=home]').click();
               await book.getByRole('button',{name:'تقرير الإنجاز'}).click();
               await book.getByText('أفضل درجة',{exact:true}).waitFor();
+              await book.getByRole('button',{name:'إغلاق الملزمة'}).click();
+              await page.locator('#studentWorkbooks summary').getByText('Unit 6',{exact:true}).click();
+              await page.locator('#studentWorkbooks').getByRole('button',{name:/Interactive Workbook/}).last().click();
+              await book.getByRole('heading',{name:'The Gender Divide'}).waitFor();
+              assert.equal(await book.locator('[data-lesson]').count(),7);
+              await book.getByRole('button',{name:/Conversation & Listening/}).click();
+              const right=book.getByRole('button',{name:'Turn right',exact:true});
+              await book.locator('.workbook-picture').waitFor();
+              if(name==='desktop')await right.dragTo(book.locator('[data-drop]'));
+              else await right.click();
+              await book.getByText('✅ إجابة صحيحة!',{exact:true}).waitFor();
+              await book.locator('[data-workbook=home]').click();
+              await book.getByRole('button',{name:/Conversation & Listening/}).click();
+              await book.getByText('Choose the correction',{exact:true}).waitFor();
               await book.getByRole('button',{name:'إغلاق الملزمة'}).click();
               await student.locator('[data-section-back]').click();
               await student.getByRole('button',{name:/مرآة التعلم/}).click();
