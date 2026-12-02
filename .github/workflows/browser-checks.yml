@@ -53,8 +53,10 @@ jobs:
                   const op=args.p_op,d=args.p_data;
                   const u6=(d.id||'').startsWith('u6-');
                   const first=(d.id||'').startsWith('mg1-');
-                  const questions=first?[{type:'truefalse',prompt:'The people in the car were hurt.',context:'quick-check',choices:['True','False'],correct:'False'},{type:'gap',prompt:'A: I’m so ___ this history project.',choices:['stuck in','lucky day'],correct:'stuck in'}]:u6?[{...sample[0],image:'turn-right',choices:['Turn right','Turn left'],correct:'Turn right'},sample[1]]:sample;
+                  const advice=(d.id||'').startsWith('advice-');
+                  const questions=advice?[{type:'image',image:'advice-light',prompt:'Match the original vocabulary illustration',choices:['advice','choice'],correct:'advice'},{type:'truefalse',context:'healthy-reading',prompt:'A statement from the passage',choices:['True','False'],correct:'True'}]:first?[{type:'truefalse',prompt:'The people in the car were hurt.',context:'quick-check',choices:['True','False'],correct:'False'},{type:'gap',prompt:'A: I’m so ___ this history project.',choices:['stuck in','lucky day'],correct:'stuck in'}]:u6?[{...sample[0],image:'turn-right',choices:['Turn right','Turn left'],correct:'Turn right'},sample[1]]:sample;
                   if(op==='catalog')return {data:[
+                    {id:'mg1-u6',course:'Mega Goal 1',unit:6,title:'Take My Advice',lessons:wbLessons.map(l=>({...l,id:'advice-'+l.id,position:l.position===7?8:l.position})).filter(l=>l.position!==6),vocabulary:[]},
                     {id:'mg1-u5',course:'Mega Goal 1',unit:5,title:'Did You Hurt Yourself?',lessons:wbLessons.map(l=>({...l,id:'mg1-'+l.id,position:l.position===7?8:l.position})).filter(l=>l.position!==6),vocabulary:[]},
                     {id:'mock',course:'Mega Goal 3',unit:5,title:'Do You Really Need It?',lessons:wbLessons,vocabulary:[{group:'Reading',words:[{word:'commercial',en:'an advertisement',ar:'إعلان تجاري'}]}]},
                     {id:'mg3-u6',course:'Mega Goal 3',unit:6,title:'The Gender Divide',lessons:wbLessons.map(l=>({...l,id:'u6-'+l.id})),vocabulary:[]}
@@ -233,7 +235,7 @@ jobs:
               const firstCourse=page.locator('#studentWorkbooks > details').filter({has:page.getByText('Mega Goal 1',{exact:true})});
               await page.locator('#studentWorkbooks summary').getByText('Mega Goal 1',{exact:true}).click();
               await firstCourse.locator('summary').getByText('Unit 5',{exact:true}).click();
-              await firstCourse.getByRole('button',{name:/Interactive Workbook/}).click();
+              await firstCourse.getByRole('button',{name:/Interactive Workbook/}).first().click();
               await book.getByRole('heading',{name:'Did You Hurt Yourself?'}).waitFor();
               assert.equal(await book.locator('[data-lesson]').count(),8);
               await book.getByRole('button',{name:/Writing/}).click();
@@ -249,6 +251,27 @@ jobs:
               await book.getByRole('button',{name:'stuck in',exact:true}).click();
               await book.getByRole('button',{name:'عرض النتيجة'}).click();
               await book.getByText('النتيجة 2 من 2',{exact:true}).waitFor();
+              await book.getByRole('button',{name:'إغلاق الملزمة'}).click();
+              await student.locator('[data-section-back]').click();
+              await student.getByRole('button',{name:/مكتبة الوحدات/}).click();
+              await firstCourse.locator('summary').getByText('Unit 6',{exact:true}).click();
+              await firstCourse.getByRole('button',{name:/Interactive Workbook/}).last().click();
+              await book.getByRole('heading',{name:'Take My Advice'}).waitFor();
+              assert.equal(await book.locator('[data-lesson]').count(),6);
+              await book.getByRole('button',{name:/Key Vocabulary/}).click();
+              await book.locator('.workbook-picture').waitFor();
+              const answer=book.getByRole('button',{name:'advice',exact:true});
+              if(name==='desktop')await answer.dragTo(book.locator('[data-drop]'));
+              else await answer.click();
+              await book.getByText('✅ Well done!',{exact:true}).waitFor();
+              await book.getByRole('button',{name:'السؤال التالي'}).click();
+              await book.getByText('Breaking the Habit — Getting Healthy',{exact:true}).click();
+              await book.getByRole('link',{name:'النص الكامل في الكتاب المدرسي'}).waitFor();
+              await book.getByRole('button',{name:'True',exact:true}).click();
+              await book.getByRole('button',{name:'عرض النتيجة'}).click();
+              await book.getByText('النتيجة 2 من 2',{exact:true}).waitFor();
+              await book.getByRole('button',{name:'إعادة المحاولة'}).click();
+              await book.locator('.workbook-picture').waitFor();
               await book.getByRole('button',{name:'إغلاق الملزمة'}).click();
               await student.locator('[data-section-back]').click();
               await student.getByRole('button',{name:/مرآة التعلم/}).click();

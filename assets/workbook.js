@@ -5,6 +5,9 @@ const button=(label,action)=>`<button type="button" class="workbook-button" data
 const defaultImages=['sneakers','brand','detergent','shampoo','car'];
 const unit6Images=['map-app','go-straight','turn-right','turn-left','directions'];
 const mg1Images=['electric-shock','tingling-foot','finger-cut','fall-stairs','broken-nose','cut-finger','fractured-arm','sprained-ankle','poked-eye','burned-hand'];
+const adviceImages=['advice-light','advice-choice','advice-exercise','advice-routine','advice-healthy'];
+const adviceReadingUrl='https://sahl.io/sa/lesson/1951/أول-ثانوي/Mega-goal/Reading';
+const adviceReading='The passage suggests choosing between cutting down gradually and taking a break from junk food. A small setback while eating with friends is no reason to abandon a plan. The author suggests looking at ingredients and marking appealing dishes on menus. Another idea is to list foods and ingredients you like at the supermarket. The text recommends declining a friend’s offer of junk food and choosing goals that are realistic and enjoyable.';
 const referenceCards=[{position:6,title:'Writing',icon:'✍️'},{position:7,title:'Form, Meaning & Function',icon:'🎯'}];
 const readingUrl='https://sahl.io/sa/lesson/1944/أول-ثانوي/Mega-goal/Reading';
 const listeningContext='The skateboarder wore a helmet and knee pads and was safe. Both people working with the device received an electric shock. The people in the car wore seat belts and were uninjured. The woman was using a knife to open a can when she cut herself. The lesson identifies driver behavior as the main contributor to road accidents.';
@@ -18,13 +21,18 @@ export function workbookReport(rows=[]){
   root.className='workbook-report';
   const titles=['الطالبة','الفصل','الوحدة','الدرس','المحاولات','المكتملة','أفضل درجة','درجات المحاولات','حالة الدرس'];
   const classes=[...new Set(rows.map(r=>r.class_name))];
+  const pupils=[...new Map(rows.map(r=>[JSON.stringify([r.class_name,r.full_name]),r])).entries()];
+  const pupilPicker=pupils.length>1?'<label>الطالبة <select data-pupil><option value="">الكل</option>'+
+    pupils.map(([key,r])=>'<option value="'+escape(key)+'">'+escape(r.full_name+' — '+r.class_name)+'</option>').join('')+'</select></label>':'';
   root.innerHTML='<label>الفصل <select data-class><option value="">الكل</option>'+classes.map(c=>`<option>${escape(c)}</option>`).join('')+'</select></label><label>الدرس <select data-lesson-filter><option value="">الكل</option>'+[...new Map(rows.map(r=>[r.id||r.title,r.unit?'Unit '+r.unit+' · '+r.title:r.title]))].map(([id,title])=>'<option value="'+escape(id)+'">'+escape(title)+'</option>').join('')+'</select></label>'+
-    '<p data-summary></p><div class="secure-table" data-table></div>'+button('طباعة / حفظ PDF','print')+button('Excel','excel');
+    pupilPicker+'<p data-summary></p><div class="secure-table" data-table></div>'+button('طباعة / حفظ PDF','print')+button('Excel','excel');
   let data=[titles];
   const draw=()=>{
     const chosen=root.querySelector('[data-class]').value;
     const lesson=root.querySelector('[data-lesson-filter]').value;
-    const visible=rows.filter(r=>(!chosen||r.class_name===chosen)&&(!lesson||(r.id||r.title)===lesson));
+    const pupil=root.querySelector('[data-pupil]')?.value;
+    const visible=rows.filter(r=>(!chosen||r.class_name===chosen)&&(!lesson||(r.id||r.title)===lesson)&&
+      (!pupil||JSON.stringify([r.class_name,r.full_name])===pupil));
     const published=visible.filter(r=>r.published);
     const done=published.filter(r=>r.completed>0).length;
     root.querySelector('[data-summary]').textContent=visible.length?`الإنجاز ${done} من ${published.length} تكليفًا منشورًا (${published.length?Math.round(done*100/published.length):0}٪)`:'لا توجد نتائج متاحة.';
@@ -64,12 +72,14 @@ export function workbookLink(book,options){
 function openWorkbook(book,{rpc,teacher=false,classes=[],students=[]},entry){
   const dialog=document.createElement('dialog');
   const themed=book.id==='mg3-u6';
+  const advice=book.id==='mg1-u6';
+  const firstYear=book.course==='Mega Goal 1';
   const mg1=book.id==='mg1-u5';
-  const imageNames=mg1?mg1Images:themed?unit6Images:defaultImages;
+  const imageNames=advice?adviceImages:mg1?mg1Images:themed?unit6Images:defaultImages;
   const lessons=[...(book.lessons||[]),...(mg1?referenceCards:[])].sort((a,b)=>a.position-b.position);
-  dialog.className='workbook-dialog'+(themed?' workbook-unit6':mg1?' workbook-first-year':'');dialog.setAttribute('aria-label',workbookTitle);
-  dialog.innerHTML='<header class="workbook-heading"><span>'+(mg1?'🩹 ':'🛒 ')+escape(book.course)+' • Unit '+escape(book.unit)+'</span><h2 lang="en">'+escape(book.title)+'</h2>'+
-    '<p>'+workbookTitle+'</p>'+button('إغلاق الملزمة','close')+(themed?'<img class="workbook-cover" src="'+coverPath+'" alt="">':mg1?'<img class="workbook-first-cover" src="'+imagePath('mg1-u5-cover')+'" alt="">':'')+'</header><div class="workbook-content"><p role="status" data-message></p><div data-view></div></div>';
+  dialog.className='workbook-dialog'+(themed?' workbook-unit6':firstYear?' workbook-first-year':'');dialog.setAttribute('aria-label',workbookTitle);
+  dialog.innerHTML='<header class="workbook-heading"><span>'+(advice?'🌿 ':mg1?'🩹 ':'🛒 ')+escape(book.course)+' • Unit '+escape(book.unit)+'</span><h2 lang="en">'+escape(book.title)+'</h2>'+
+    '<p>'+workbookTitle+'</p>'+button('إغلاق الملزمة','close')+(themed?'<img class="workbook-cover" src="'+coverPath+'" alt="">':firstYear?'<img class="workbook-first-cover" src="'+imagePath(advice?'advice-cover':'mg1-u5-cover')+'" alt="">':'')+'</header><div class="workbook-content"><p role="status" data-message></p><div data-view></div></div>';
   entry.after(dialog);
   let audio;
   dialog.addEventListener('close',()=>{if(audio)void audio.close().catch(()=>{});dialog.remove();if(entry.isConnected)entry.focus()},{once:true});
@@ -111,15 +121,16 @@ function openWorkbook(book,{rpc,teacher=false,classes=[],students=[]},entry){
   }
 
   function play(lesson,state,preview=null){
-    const canDrag=(themed||mg1)&&['image','match'].includes(state.question?.type);
+    const canDrag=(themed||firstYear)&&['image','match'].includes(state.question?.type);
     const errors=state.step-state.score;
     show(back+`<h3 lang="en">${escape(lesson.title)}</h3><div class="workbook-progress"><span aria-label="القلوب"> ${'💗'.repeat(Math.max(0,3-errors))}${'🤍'.repeat(Math.min(3,errors))}</span><label>التقدم ${state.step} / ${state.total} <progress max="${state.total}" value="${state.step}"></progress></label></div>`+
-      wordCards(lesson)+(mg1&&lesson.position===5?'<details class="secure-card"><summary>Unusual Accidents and Deaths</summary><p lang="en" dir="ltr">'+escape(readingContext)+'</p><a href="'+readingUrl+'" target="_blank" rel="noopener noreferrer">النص الكامل في الكتاب المدرسي</a></details>':'')+(preview?'<p>معاينة المعلمة دون حفظ محاولة</p>':'')+
-      (state.completed?`<div class="secure-card workbook-celebrate"><h3>${mg1?'🎉 Great work! You finished the lesson!':'أحسنتِ! أكملتِ التدريب 🌟'}</h3><p>النتيجة ${state.score} من ${state.total}</p>${button('إعادة المحاولة','retry')}</div>`:
+      wordCards(lesson)+(advice&&(lesson.position===5||state.question?.context==='healthy-reading')?
+       '<details class="secure-card"><summary>Breaking the Habit — Getting Healthy</summary><p lang="en" dir="ltr">'+escape(adviceReading)+'</p><a href="'+adviceReadingUrl+'" target="_blank" rel="noopener noreferrer">النص الكامل في الكتاب المدرسي</a></details>':'')+(mg1&&lesson.position===5?'<details class="secure-card"><summary>Unusual Accidents and Deaths</summary><p lang="en" dir="ltr">'+escape(readingContext)+'</p><a href="'+readingUrl+'" target="_blank" rel="noopener noreferrer">النص الكامل في الكتاب المدرسي</a></details>':'')+(preview?'<p>معاينة المعلمة دون حفظ محاولة</p>':'')+
+      (state.completed?`<div class="secure-card workbook-celebrate"><h3>${firstYear?'🎉 Great work! You finished the lesson!':'أحسنتِ! أكملتِ التدريب 🌟'}</h3><p>النتيجة ${state.score} من ${state.total}</p>${button('إعادة المحاولة','retry')}</div>`:
       `<section class="secure-card" data-question><p>${state.question.type==='image'?'مطابقة الصورة':state.question.type==='match'?'مطابقة المعنى':state.question.type==='correction'?'اختيار التصحيح المناسب':state.question.type==='gap'?'إكمال الفراغ':state.question.type==='truefalse'?'صح أو خطأ':'اختيار من متعدد'}</p>
       ${mg1&&state.question.context==='quick-check'?'<details class="secure-card"><summary>Common Accidents — Quick Check context</summary><p lang="en" dir="ltr">'+escape(listeningContext)+'</p></details>':''}<h4 lang="en" dir="ltr">${escape(state.question.prompt)}</h4>${state.question.type==='image'&&imageNames.includes(state.question.image)?`<img class="workbook-picture" src="${imagePath(state.question.image)}" alt="صورة المطابقة، سؤال ${state.step+1}">`:''}
       ${canDrag?'<p>اسحبي اختياركِ إلى الخانة أو اضغطي عليه مباشرة.</p><div class="workbook-drop" data-drop>أفلتي الإجابة هنا</div>':''}<div class="workbook-choices" lang="en" dir="ltr">${state.question.choices.map((c,i)=>`<button type="button" class="workbook-button" data-choice="${i}">${escape(c)}</button>`).join('')}</div><p data-feedback role="status"></p><div data-next></div></section>`));
-    if(mg1&&state.step>0&&(!preview||previewHistory.size)){
+    if(firstYear&&state.step>0&&(!preview||previewHistory.size)){
       view.insertAdjacentHTML('beforeend',button('السابق','previous'));
       on('previous',()=>review(lesson,state,state.step-1,preview));
     }
@@ -165,7 +176,7 @@ function openWorkbook(book,{rpc,teacher=false,classes=[],students=[]},entry){
         if(!b.isConnected)return;
         if(next.correct&&!muted)chime(audio);
         const feedback=view.querySelector('[data-feedback]');
-        feedback.textContent=next.correct?(mg1?'✅ Well done!':'✅ إجابة صحيحة!'):'الإجابة المناسبة: '+next.expected;
+        feedback.textContent=next.correct?(firstYear?'✅ Well done!':'✅ إجابة صحيحة!'):'الإجابة المناسبة: '+next.expected;
         view.querySelector('[data-next]').innerHTML=button(next.completed?'عرض النتيجة':'السؤال التالي','next');
         on('next',()=>play(lesson,next,preview));
         query('next').focus();
