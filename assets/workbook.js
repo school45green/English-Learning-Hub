@@ -4,6 +4,11 @@ const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 const button=(label,action)=>`<button type="button" class="workbook-button" data-workbook="${action}">${label}</button>`;
 const defaultImages=['sneakers','brand','detergent','shampoo','car'];
 const unit6Images=['map-app','go-straight','turn-right','turn-left','directions'];
+const mg1Images=['electric-shock','tingling-foot','finger-cut','fall-stairs','broken-nose','cut-finger','fractured-arm','sprained-ankle','poked-eye','burned-hand'];
+const referenceCards=[{position:6,title:'Writing',icon:'✍️'},{position:7,title:'Form, Meaning & Function',icon:'🎯'}];
+const readingUrl='https://sahl.io/sa/lesson/1944/أول-ثانوي/Mega-goal/Reading';
+const listeningContext='The skateboarder wore a helmet and knee pads and was safe. Both people working with the device received an electric shock. The people in the car wore seat belts and were uninjured. The woman was using a knife to open a can when she cut herself. The lesson identifies driver behavior as the main contributor to road accidents.';
+const readingContext='The reading recounts eight unusual events. An eagle dropped a tortoise on Aeschylus. An ostrich ran through traffic near Abha. The textbook describes Manfredo Settala being struck by a meteorite and Ahmad Ali losing his son in a drowning accident. Other stories end in survival: a soldier fell back into his airplane seat, Bob Hail survived after both parachutes failed, Phil Lamattina escaped a racing crash, and Phineas Gage recovered after an iron bar pierced his head.';
 const coverPath=new URL('./workbook/unit6-cover.webp',import.meta.url).href;
 const imagePath=name=>new URL('./workbook/'+name+'.webp',import.meta.url).href;
 const workbookTitle='الملزمة التفاعلية | Interactive Workbook';
@@ -59,10 +64,12 @@ export function workbookLink(book,options){
 function openWorkbook(book,{rpc,teacher=false,classes=[],students=[]},entry){
   const dialog=document.createElement('dialog');
   const themed=book.id==='mg3-u6';
-  const imageNames=themed?unit6Images:defaultImages;
-  dialog.className='workbook-dialog'+(themed?' workbook-unit6':'');dialog.setAttribute('aria-label',workbookTitle);
-  dialog.innerHTML='<header class="workbook-heading"><span>🛒 '+escape(book.course)+' • Unit '+escape(book.unit)+'</span><h2 lang="en">'+escape(book.title)+'</h2>'+
-    '<p>'+workbookTitle+'</p>'+button('إغلاق الملزمة','close')+(themed?'<img class="workbook-cover" src="'+coverPath+'" alt="">':'')+'</header><div class="workbook-content"><p role="status" data-message></p><div data-view></div></div>';
+  const mg1=book.id==='mg1-u5';
+  const imageNames=mg1?mg1Images:themed?unit6Images:defaultImages;
+  const lessons=[...(book.lessons||[]),...(mg1?referenceCards:[])].sort((a,b)=>a.position-b.position);
+  dialog.className='workbook-dialog'+(themed?' workbook-unit6':mg1?' workbook-first-year':'');dialog.setAttribute('aria-label',workbookTitle);
+  dialog.innerHTML='<header class="workbook-heading"><span>'+(mg1?'🩹 ':'🛒 ')+escape(book.course)+' • Unit '+escape(book.unit)+'</span><h2 lang="en">'+escape(book.title)+'</h2>'+
+    '<p>'+workbookTitle+'</p>'+button('إغلاق الملزمة','close')+(themed?'<img class="workbook-cover" src="'+coverPath+'" alt="">':mg1?'<img class="workbook-first-cover" src="'+imagePath('mg1-u5-cover')+'" alt="">':'')+'</header><div class="workbook-content"><p role="status" data-message></p><div data-view></div></div>';
   entry.after(dialog);
   let audio;
   dialog.addEventListener('close',()=>{if(audio)void audio.close().catch(()=>{});dialog.remove();if(entry.isConnected)entry.focus()},{once:true});
@@ -73,18 +80,23 @@ function openWorkbook(book,{rpc,teacher=false,classes=[],students=[]},entry){
   const query=(action)=>view.querySelector('[data-workbook="'+action+'"]');
   const on=(action,fn)=>{const b=query(action);if(b)b.onclick=async()=>{b.disabled=true;try{await fn()}catch(err){message.textContent=err.message}finally{b.disabled=false}}};
   const call=(op,data={})=>rpc(op,{book:book.id,...data});
+  const previewHistory=new Map();
   const back=button('العودة إلى دروس الملزمة','home');
   let muted=false;
 
   function home(){
-    show('<div class="nav">'+(book.lessons||[]).map((l,i)=>`<button type="button" class="workbook-tile" data-lesson="${i}"><span>${escape(l.icon)}</span><b lang="en">${escape(l.title)}</b>${teacher?'<small>'+(l.published?'منشور':'مغلق')+'</small>':l.completed?'<small>✅ مكتمل</small>':''}</button>`).join('')+'</div>'+
+    show('<div class="nav">'+lessons.map((l,i)=>`<button type="button" class="workbook-tile" data-lesson="${i}"><span>${escape(l.icon)}</span><b lang="en">${escape(l.title)}</b>${!l.id?'<small>مرجع فقط</small>':teacher?'<small>'+(l.published?'منشور':'مغلق')+'</small>':l.completed?'<small>✅ مكتمل</small>':''}</button>`).join('')+'</div>'+
       button('تقرير الإنجاز','report')+button(muted?'تشغيل صوت الإجابة':'كتم صوت الإجابة','sound'));
     on('sound',()=>{muted=!muted;home()});
     on('report',async()=>{const data=(await call('report')).filter(row=>!row.book||row.book===book.id);show(back+'<h3>تقرير الإنجاز</h3><div data-results></div>');view.querySelector('[data-results]').append(workbookReport(data));on('home',home)});
     for(const b of view.querySelectorAll('[data-lesson]'))b.onclick=async()=>{
       b.disabled=true;
       try{
-        const lesson=book.lessons[Number(b.dataset.lesson)];
+        const lesson=lessons[Number(b.dataset.lesson)];
+        if(!lesson.id){
+          show(back+'<h3 lang="en">'+escape(lesson.title)+'</h3><p>لا تتضمن الصفحات المرفقة تدريبًا موضوعيًا لهذا الدرس.</p>');
+          on('home',home);return;
+        }
         if(teacher)edit(await call('edit',{id:lesson.id}),lesson);
         else play(lesson,await call('start',{id:lesson.id}));
       }catch(err){message.textContent=err.message}finally{b.disabled=false}
@@ -99,14 +111,18 @@ function openWorkbook(book,{rpc,teacher=false,classes=[],students=[]},entry){
   }
 
   function play(lesson,state,preview=null){
-    const canDrag=themed&&['image','match'].includes(state.question?.type);
+    const canDrag=(themed||mg1)&&['image','match'].includes(state.question?.type);
     const errors=state.step-state.score;
     show(back+`<h3 lang="en">${escape(lesson.title)}</h3><div class="workbook-progress"><span aria-label="القلوب"> ${'💗'.repeat(Math.max(0,3-errors))}${'🤍'.repeat(Math.min(3,errors))}</span><label>التقدم ${state.step} / ${state.total} <progress max="${state.total}" value="${state.step}"></progress></label></div>`+
-      wordCards(lesson)+(preview?'<p>معاينة المعلمة دون حفظ محاولة</p>':'')+
-      (state.completed?`<div class="secure-card"><h3>أحسنتِ! أكملتِ التدريب 🌟</h3><p>النتيجة ${state.score} من ${state.total}</p>${button('إعادة المحاولة','retry')}</div>`:
-      `<section class="secure-card" data-question><p>${state.question.type==='image'?'مطابقة الصورة':state.question.type==='match'?'مطابقة المعنى':state.question.type==='correction'?'اختيار التصحيح المناسب':'اختيار من متعدد'}</p>
-      <h4 lang="en" dir="ltr">${escape(state.question.prompt)}</h4>${state.question.type==='image'&&imageNames.includes(state.question.image)?`<img class="workbook-picture" src="${imagePath(state.question.image)}" alt="صورة المطابقة، سؤال ${state.step+1}">`:''}
+      wordCards(lesson)+(mg1&&lesson.position===5?'<details class="secure-card"><summary>Unusual Accidents and Deaths</summary><p lang="en" dir="ltr">'+escape(readingContext)+'</p><a href="'+readingUrl+'" target="_blank" rel="noopener noreferrer">النص الكامل في الكتاب المدرسي</a></details>':'')+(preview?'<p>معاينة المعلمة دون حفظ محاولة</p>':'')+
+      (state.completed?`<div class="secure-card workbook-celebrate"><h3>${mg1?'🎉 Great work! You finished the lesson!':'أحسنتِ! أكملتِ التدريب 🌟'}</h3><p>النتيجة ${state.score} من ${state.total}</p>${button('إعادة المحاولة','retry')}</div>`:
+      `<section class="secure-card" data-question><p>${state.question.type==='image'?'مطابقة الصورة':state.question.type==='match'?'مطابقة المعنى':state.question.type==='correction'?'اختيار التصحيح المناسب':state.question.type==='gap'?'إكمال الفراغ':state.question.type==='truefalse'?'صح أو خطأ':'اختيار من متعدد'}</p>
+      ${mg1&&state.question.context==='quick-check'?'<details class="secure-card"><summary>Common Accidents — Quick Check context</summary><p lang="en" dir="ltr">'+escape(listeningContext)+'</p></details>':''}<h4 lang="en" dir="ltr">${escape(state.question.prompt)}</h4>${state.question.type==='image'&&imageNames.includes(state.question.image)?`<img class="workbook-picture" src="${imagePath(state.question.image)}" alt="صورة المطابقة، سؤال ${state.step+1}">`:''}
       ${canDrag?'<p>اسحبي اختياركِ إلى الخانة أو اضغطي عليه مباشرة.</p><div class="workbook-drop" data-drop>أفلتي الإجابة هنا</div>':''}<div class="workbook-choices" lang="en" dir="ltr">${state.question.choices.map((c,i)=>`<button type="button" class="workbook-button" data-choice="${i}">${escape(c)}</button>`).join('')}</div><p data-feedback role="status"></p><div data-next></div></section>`));
+    if(mg1&&state.step>0&&(!preview||previewHistory.size)){
+      view.insertAdjacentHTML('beforeend',button('السابق','previous'));
+      on('previous',()=>review(lesson,state,state.step-1,preview));
+    }
     on('home',home);
     on('retry',async()=>play(lesson,preview?previewState(preview):await call('start',{id:lesson.id,retry:true}),preview));
     for(const b of view.querySelectorAll('[data-say]'))b.onclick=()=>{
@@ -144,16 +160,30 @@ function openWorkbook(book,{rpc,teacher=false,classes=[],students=[]},entry){
         const correct=chosen===state.question.correct;
         const next=preview?{...previewState(preview,state.step+1,state.score+(correct?1:0)),correct,expected:state.question.correct}:
           await call('answer',{id:lesson.id,attempt:state.id,step:state.step,choice:chosen});
+        if(preview)previewHistory.set(state.step,chosen);
         if(next.completed&&!preview)lesson.completed=true;
         if(!b.isConnected)return;
         if(next.correct&&!muted)chime(audio);
         const feedback=view.querySelector('[data-feedback]');
-        feedback.textContent=next.correct?'✅ إجابة صحيحة!':'الإجابة المناسبة: '+next.expected;
+        feedback.textContent=next.correct?(mg1?'✅ Well done!':'✅ إجابة صحيحة!'):'الإجابة المناسبة: '+next.expected;
         view.querySelector('[data-next]').innerHTML=button(next.completed?'عرض النتيجة':'السؤال التالي','next');
         on('next',()=>play(lesson,next,preview));
         query('next').focus();
       }catch(err){if(b.isConnected){message.textContent=err.message;choices.forEach(c=>c.disabled=false)}}
     };
+  }
+
+  async function review(lesson,state,step,preview){
+    const record=preview?{question:preview[step],selected:previewHistory.get(step),expected:preview[step].correct}:
+      await call('review',{id:lesson.id,attempt:state.id,step});
+    const q=record.question;
+    const visual=q.type==='image'&&imageNames.includes(q.image)?'<img class="workbook-picture" src="'+imagePath(q.image)+'" alt="صورة المطابقة">':'';
+    show(back+'<div class="secure-card"><h3>مراجعة السؤال '+(step+1)+'</h3><p lang="en" dir="ltr">'+escape(q.prompt)+'</p>'+visual+
+      '<p>اختياركِ: '+escape(record.selected)+'</p><p>الإجابة الصحيحة: '+escape(record.expected)+'</p></div>'+
+      (step>0?button('السابق','previous'):'')+button('التالي','next'));
+    on('home',home);
+    on('previous',()=>review(lesson,state,step-1,preview));
+    on('next',()=>step+1===state.step?play(lesson,state,preview):review(lesson,state,step+1,preview));
   }
 
   function previewState(questions,step=0,score=0){
@@ -170,8 +200,8 @@ function openWorkbook(book,{rpc,teacher=false,classes=[],students=[]},entry){
     on('home',home);
     const form=view.querySelector('form'), target=view.querySelector('[data-editor]');
     function add(q={type:'choice',prompt:'',choices:['',''],correct:''}){
-      const box=document.createElement('fieldset');box.className='secure-card';
-      box.innerHTML='<legend>سؤال</legend><label>النوع <select name="type">'+Object.entries({choice:'اختيار من متعدد',match:'مطابقة معنى',image:'مطابقة صورة',correction:'تصحيح خطأ'}).map(([v,n])=>`<option value="${v}">${n}</option>`).join('')+'</select></label>'+
+      const box=document.createElement('fieldset');box.className='secure-card';if(q.context)box.dataset.context=q.context;
+      box.innerHTML='<legend>سؤال</legend><label>النوع <select name="type">'+Object.entries({choice:'اختيار من متعدد',match:'مطابقة معنى',image:'مطابقة صورة',correction:'تصحيح خطأ',truefalse:'صح أو خطأ',gap:'إكمال الفراغ'}).map(([v,n])=>`<option value="${v}">${n}</option>`).join('')+'</select></label>'+
         '<label data-image>صورة المطابقة <select name="image">'+imageNames.map(n=>`<option>${n}</option>`).join('')+'</select></label>'+
         '<label>نص السؤال <textarea name="prompt" rows="2" maxlength="600" required></textarea></label><label>الخيارات، خيار في كل سطر <textarea name="choices" rows="3" required></textarea></label>'+
         '<label>رقم الخيار الصحيح <input type="number" name="correct" min="1" max="15" required></label>'+button('إزالة السؤال','remove');
@@ -188,12 +218,12 @@ function openWorkbook(book,{rpc,teacher=false,classes=[],students=[]},entry){
         const choices=value('choices').split(/\r?\n/).map(x=>x.trim()).filter(Boolean),correct=choices[+value('correct')-1];
         if(!correct||choices.length<2||choices.length>15||new Set(choices).size!==choices.length)throw Error('راجعي الخيارات ورقم الإجابة الصحيحة.');
         const type=value('type');
-        return {type,prompt:value('prompt').trim(),choices,correct,...(type==='image'?{image:value('image')}:{})};
+        return {type,prompt:value('prompt').trim(),choices,correct,...(box.dataset.context?{context:box.dataset.context}:{}),...(type==='image'?{image:value('image')}:{})};
       })
     };
     data.questions.forEach(add);
     on('add',()=>{if(target.children.length<100)add()});
-    on('preview',()=>{const q=extract();play(lesson,previewState(q),q)});
+    on('preview',()=>{const q=extract();previewHistory.clear();play(lesson,previewState(q),q)});
     form.onsubmit=async event=>{
       event.preventDefault();const b=event.submitter;b.disabled=true;
       try{

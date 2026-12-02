@@ -63,3 +63,34 @@
   text-align:center;
   margin-block:8px;
 }
+
+.workbook-first-year {
+  border-color:#98c7c1;
+  background:linear-gradient(135deg,#ecfffa,#fff7d9 30%,#ffede1 63%,#f3e8ff);
+}
+.workbook-first-year .workbook-heading {
+  background:linear-gradient(120deg,#b9eee2,#fff0ae,#ffdcca,#eddefd);
+}
+.workbook-first-year .workbook-tile:nth-child(4n+1) { background:#d8f6ef; }
+.workbook-first-year .workbook-tile:nth-child(4n+2) { background:#fff2bd; }
+.workbook-first-year .workbook-tile:nth-child(4n+3) { background:#ffe7d9; }
+.workbook-first-year .workbook-tile:nth-child(4n+4) { background:#eee0ff; }
+.workbook-first-cover {
+  display:block;
+  width: min(145px,35vw);
+  height:auto;
+  margin-inline-start:auto;
+  border-radius:18px;
+}
+.workbook-first-year .workbook-celebrate {
+  background: linear-gradient(120deg,#fff1b8,#e2f9ee,#f1e5ff);
+  text-align:center;
+  animation:workbook-celebrate .45s ease-out;
+}
+@keyframes workbook-celebrate {
+  from{opacity:.5;transform:scale(.95)}
+  to{opacity:1;transform:scale(1)}
+}
+@media (prefers-reduced-motion:reduce) {
+  .workbook-first-year .workbook-celebrate {animation:none}
+}

@@ -52,8 +52,10 @@ jobs:
                 if(name==='hub_workbook'){
                   const op=args.p_op,d=args.p_data;
                   const u6=(d.id||'').startsWith('u6-');
-                  const questions=u6?[{...sample[0],image:'turn-right',choices:['Turn right','Turn left'],correct:'Turn right'},sample[1]]:sample;
+                  const first=(d.id||'').startsWith('mg1-');
+                  const questions=first?[{type:'truefalse',prompt:'The people in the car were hurt.',context:'quick-check',choices:['True','False'],correct:'False'},{type:'gap',prompt:'A: I’m so ___ this history project.',choices:['stuck in','lucky day'],correct:'stuck in'}]:u6?[{...sample[0],image:'turn-right',choices:['Turn right','Turn left'],correct:'Turn right'},sample[1]]:sample;
                   if(op==='catalog')return {data:[
+                    {id:'mg1-u5',course:'Mega Goal 1',unit:5,title:'Did You Hurt Yourself?',lessons:wbLessons.map(l=>({...l,id:'mg1-'+l.id,position:l.position===7?8:l.position})).filter(l=>l.position!==6),vocabulary:[]},
                     {id:'mock',course:'Mega Goal 3',unit:5,title:'Do You Really Need It?',lessons:wbLessons,vocabulary:[{group:'Reading',words:[{word:'commercial',en:'an advertisement',ar:'إعلان تجاري'}]}]},
                     {id:'mg3-u6',course:'Mega Goal 3',unit:6,title:'The Gender Divide',lessons:wbLessons.map(l=>({...l,id:'u6-'+l.id})),vocabulary:[]}
                   ]};
@@ -63,6 +65,7 @@ jobs:
                   const key='workbook-'+d.id;
                   let state=JSON.parse(sessionStorage.getItem(key)||'{"step":0,"score":0}');
                   if(d.retry)state={step:0,score:0};
+                  if(op==='review')return {data:{question:questions[d.step],selected:'False',expected:questions[d.step].correct}};
                   if(op==='answer'){
                     state.correct=d.choice===questions[state.step].correct;state.expected=questions[state.step].correct;
                     state.step++;state.score+=Number(state.correct);
@@ -185,9 +188,10 @@ jobs:
               await form.locator('button').click();
               const student = page.locator('#secureBody');
               await student.getByRole('button',{name:/مكتبة الوحدات/}).click();
-              await page.locator('#studentWorkbooks summary').getByText('Mega Goal 3',{exact:true}).click();
-              await page.locator('#studentWorkbooks summary').getByText('Unit 5',{exact:true}).click();
-              await page.locator('#studentWorkbooks').getByRole('button',{name:/Interactive Workbook/}).first().click();
+              const third=page.locator('#studentWorkbooks > details').filter({has:page.getByText('Mega Goal 3',{exact:true})});
+              await third.locator('summary').getByText('Mega Goal 3',{exact:true}).click();
+              await third.locator('summary').getByText('Unit 5',{exact:true}).click();
+              await third.getByRole('button',{name:/Interactive Workbook/}).first().click();
               const book=page.locator('.workbook-dialog');
               assert.equal(await book.locator('[data-lesson]').count(),7);
               await book.getByRole('button',{name:/Key Vocabulary/}).click();
@@ -211,7 +215,7 @@ jobs:
               await book.getByText('أفضل درجة',{exact:true}).waitFor();
               await book.getByRole('button',{name:'إغلاق الملزمة'}).click();
               await page.locator('#studentWorkbooks summary').getByText('Unit 6',{exact:true}).click();
-              await page.locator('#studentWorkbooks').getByRole('button',{name:/Interactive Workbook/}).last().click();
+              await third.getByRole('button',{name:/Interactive Workbook/}).last().click();
               await book.getByRole('heading',{name:'The Gender Divide'}).waitFor();
               assert.equal(await book.locator('[data-lesson]').count(),7);
               await book.getByRole('button',{name:/Conversation & Listening/}).click();
@@ -223,6 +227,28 @@ jobs:
               await book.locator('[data-workbook=home]').click();
               await book.getByRole('button',{name:/Conversation & Listening/}).click();
               await book.getByText('Choose the correction',{exact:true}).waitFor();
+              await book.getByRole('button',{name:'إغلاق الملزمة'}).click();
+              await student.locator('[data-section-back]').click();
+              await student.getByRole('button',{name:/مكتبة الوحدات/}).click();
+              const firstCourse=page.locator('#studentWorkbooks > details').filter({has:page.getByText('Mega Goal 1',{exact:true})});
+              await page.locator('#studentWorkbooks summary').getByText('Mega Goal 1',{exact:true}).click();
+              await firstCourse.locator('summary').getByText('Unit 5',{exact:true}).click();
+              await firstCourse.getByRole('button',{name:/Interactive Workbook/}).click();
+              await book.getByRole('heading',{name:'Did You Hurt Yourself?'}).waitFor();
+              assert.equal(await book.locator('[data-lesson]').count(),8);
+              await book.getByRole('button',{name:/Writing/}).click();
+              await book.getByText('لا تتضمن الصفحات المرفقة تدريبًا موضوعيًا لهذا الدرس.').waitFor();
+              await book.locator('[data-workbook=home]').click();
+              await book.getByRole('button',{name:/Listen & Discuss/}).click();
+              await book.getByRole('button',{name:'False',exact:true}).click();
+              await book.getByText('✅ Well done!',{exact:true}).waitFor();
+              await book.getByRole('button',{name:'السؤال التالي'}).click();
+              await book.getByRole('button',{name:'السابق'}).click();
+              await book.getByText('مراجعة السؤال 1',{exact:true}).waitFor();
+              await book.getByRole('button',{name:'التالي',exact:true}).click();
+              await book.getByRole('button',{name:'stuck in',exact:true}).click();
+              await book.getByRole('button',{name:'عرض النتيجة'}).click();
+              await book.getByText('النتيجة 2 من 2',{exact:true}).waitFor();
               await book.getByRole('button',{name:'إغلاق الملزمة'}).click();
               await student.locator('[data-section-back]').click();
               await student.getByRole('button',{name:/مرآة التعلم/}).click();
@@ -346,9 +372,10 @@ jobs:
                   assert.equal(await actions.locator('article').count(),1);
                 }
                 if(i===3){
-                  await page.locator('summary').getByText('Mega Goal 3',{exact:true}).click();
-                  await page.locator('summary').getByText('Unit 5',{exact:true}).click();
-                  await page.getByRole('button',{name:/Interactive Workbook/}).click();
+                  const thirdCourse=page.locator('#secureBody > details').filter({has:page.getByText('Mega Goal 3',{exact:true})});
+                  await thirdCourse.locator('summary').getByText('Mega Goal 3',{exact:true}).click();
+                  await thirdCourse.locator('summary').getByText('Unit 5',{exact:true}).click();
+                  await thirdCourse.getByRole('button',{name:/Interactive Workbook/}).first().click();
                   await book.getByRole('button',{name:/Grammar/}).click();
                   await book.getByRole('button',{name:'معاينة التدريب'}).click();
                   await book.getByText('معاينة المعلمة دون حفظ محاولة',{exact:true}).waitFor();
