@@ -13,6 +13,22 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+      - name: Verify official published homepage and assets
+        run: |
+          set -eu
+          for i in $(seq 1 18); do
+            if curl -fsS --max-time 10 "https://school45green.github.io/English-Learning-Hub/?stars=${GITHUB_RUN_ID}-$i" -o "$RUNNER_TEMP/stars-live.html" &&
+               curl -fsS --max-time 10 "https://school45green.github.io/English-Learning-Hub/assets/digital-stars.js?stars=${GITHUB_RUN_ID}-$i" -o "$RUNNER_TEMP/stars-live.js" &&
+               curl -fsS --max-time 10 "https://school45green.github.io/English-Learning-Hub/assets/digital-stars.css?stars=${GITHUB_RUN_ID}-$i" -o "$RUNNER_TEMP/stars-live.css" &&
+               cmp index.html "$RUNNER_TEMP/stars-live.html" &&
+               cmp assets/digital-stars.js "$RUNNER_TEMP/stars-live.js" &&
+               cmp assets/digital-stars.css "$RUNNER_TEMP/stars-live.css"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - uses: actions/checkout@v4
       - name: Install testing browser
         run: |
           npm install --prefix "$RUNNER_TEMP/hub-browser" playwright@1.58.2
