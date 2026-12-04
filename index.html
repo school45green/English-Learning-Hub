@@ -1,11 +1,11 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Learning Hub</title><link rel="stylesheet" href="./assets/workbook.css"><style>
+<!doctype html><html lang="ar" dir="rtl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Learning Hub</title><link rel="stylesheet" href="./assets/digital-stars.css"><link rel="stylesheet" href="./assets/workbook.css"><style>
 :root{font-family:system-ui,'Segoe UI',sans-serif;color:#163e39;background:#f7f7f3}*{box-sizing:border-box}body{margin:0}header{background:linear-gradient(115deg,#104e46,#237b70 60%,#ab8a44);color:white;padding:35px 20px 55px;text-align:center}header h1{font-family:Georgia,serif;font-size:clamp(26px,5vw,43px);margin:8px}header p{opacity:.9}.wrap{max-width:1120px;margin:-30px auto 50px;padding:0 18px}.panel{background:white;border-radius:22px;box-shadow:0 12px 35px #1d3c3214;padding:22px;margin-bottom:22px}.nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.tile{cursor:pointer;border:1px solid #ffffffaa;border-radius:18px;padding:22px 16px;min-height:108px;text-align:right;color:#173a35;box-shadow:0 6px 16px #122e2610;transition:transform .15s}.tile:hover{transform:translateY(-3px)}.tile .emoji{font-size:28px;display:block;margin-bottom:8px}.tile b{font-size:16px}.tile:nth-child(6n+1){background:#dcf1e9}.tile:nth-child(6n+2){background:#e6e9ff}.tile:nth-child(6n+3){background:#dff1ff}.tile:nth-child(6n+4){background:#fce5ee}.tile:nth-child(6n+5){background:#fff0cb}.tile:nth-child(6n){background:#eae4ff}.tag{display:inline-block;background:#fff3d0;color:#755719;padding:7px 13px;border-radius:20px;font-size:13px;font-weight:700}button,input,select,textarea{font:inherit}button.action{border:0;background:#176b5e;color:white;padding:11px 17px;border-radius:12px;cursor:pointer;margin:5px 0}button.secondary{background:#eee;color:#24463d}input,select,textarea{padding:11px;border:1px solid #cbd8d4;border-radius:10px;max-width:100%;margin:5px}textarea{width:100%;min-height:85px}h2{margin:0 0 14px}h3{margin:18px 0 8px}.muted{color:#65736d}.hidden{display:none}.flex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.notice{background:#fff8df;padding:15px;border-radius:12px;border:1px solid #e7d9a8;margin:14px 0}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:11px;border-bottom:1px solid #eee;text-align:right}.scroll{overflow:auto}.quiz-option{display:block;padding:10px;background:#f4f8f7;border-radius:10px;margin:8px 0;cursor:pointer}footer{text-align:center;color:#697b74;padding:25px}@media(max-width:500px){header{padding-top:24px}.nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tile{padding:15px 11px;min-height:104px}.tile b{font-size:13px}.panel{padding:16px}.wrap{padding:0 11px}}
 .secure-field{width:min(100%,460px);display:block}.secure-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.secure-card{background:#f4f9f6;border:1px solid #deebe5;border-radius:14px;padding:16px;margin:10px 0}.secure-card h3{margin:0 0 10px}.secure-card input,.secure-card select{width:100%;margin:6px 0}.secure-card label{display:block}.error{color:#a32929}.success{color:#126345}.secure-table{overflow:auto}.secure-table table{min-width:430px}@media(max-width:500px){.secure-grid{grid-template-columns:1fr}}
 .report-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(75px,32%) 3em;gap:.5rem;align-items:center;margin:.45rem 0}
 .report-bar meter{width:100%;accent-color:var(--green,#346752)}
 .report-chart:empty{display:none}
 header.hidden+main.wrap{margin-top:16px}.section-back{margin-block-end:12px}.section-back[hidden], [data-section-panel][hidden]{display:none}
-</style></head><body><header><div style="font-size:34px">📖 ✨ 👑</div><h1>English Learning Hub</h1><p>الثانوية الخامسة والأربعون<br><span id="subtitle">المعلمة حكيمة المطيري</span></p><div style="margin-top:16px"><button class="action" id="secureToggle" type="button">🔐 دخول المعلمة</button> <button class="action" id="studentToggle" type="button">دخول الطالبة</button> <button class="action" id="adminToggle">🏫 دخول الإدارة</button> <button class="action" id="familyToggle">دخول الأسرة</button></div></header><main class="wrap"><section class="panel" id="homeWelcome"><h2>مرحبًا بكِ في المنصة 🌷</h2><button class="action secondary" onclick="showPublicBoard()">جولة تعريفية للزائرات</button></section><section class="panel hidden" id="sectionBoard"><button class="action secondary" onclick="showHome()">الواجهة الرئيسية</button><div class="flex" style="justify-content:space-between"><h2>جولة في أقسام المنصة</h2><span class="muted">17 قسمًا</span></div><div class="nav" id="nav"></div></section><section class="panel hidden" id="detail"></section><section class="panel hidden" id="secureArea"><div class="flex" style="justify-content:space-between"><button class="action secondary section-back" id="closeSecure" type="button">العودة إلى لوحة الأقسام</button><h2>🔐 البوابة المحمية</h2></div><div id="authBox"><form id="secureLogin"><label>البريد الإلكتروني <input type="email" id="secureEmail" required autocomplete="username"></label><label>كلمة المرور <input type="password" id="securePassword" required autocomplete="current-password"></label><button class="action" type="submit" id="secureSubmit">دخول المنصة</button></form><p id="secureError" role="alert"></p></div><div id="secureDashboard" class="hidden"><div class="flex" style="justify-content:space-between"><h3 id="secureTitle">لوحتي</h3><button class="action secondary" id="secureLogout">تسجيل الخروج</button></div><div id="secureBody"></div></div></section></main><footer>English Learning Hub • Hakimah Almutairi</footer><script>
+</style></head><body><header><div style="font-size:34px">📖 ✨ 👑</div><h1>English Learning Hub</h1><p>الثانوية الخامسة والأربعون<br><span id="subtitle">المعلمة حكيمة المطيري</span></p><div style="margin-top:16px"><button class="action" id="secureToggle" type="button">🔐 دخول المعلمة</button> <button class="action" id="studentToggle" type="button">دخول الطالبة</button> <button class="action" id="adminToggle">🏫 دخول الإدارة</button> <button class="action" id="familyToggle">دخول الأسرة</button></div></header><main class="wrap"><section class="panel" id="homeWelcome"><h2>مرحبًا بكِ في المنصة 🌷</h2><button class="action secondary" onclick="showPublicBoard()">جولة تعريفية للزائرات</button><section class="panel star-board" id="publicStars" hidden></section></section><section class="panel hidden" id="sectionBoard"><button class="action secondary" onclick="showHome()">الواجهة الرئيسية</button><div class="flex" style="justify-content:space-between"><h2>جولة في أقسام المنصة</h2><span class="muted">17 قسمًا</span></div><div class="nav" id="nav"></div></section><section class="panel hidden" id="detail"></section><section class="panel hidden" id="secureArea"><div class="flex" style="justify-content:space-between"><button class="action secondary section-back" id="closeSecure" type="button">العودة إلى لوحة الأقسام</button><h2>🔐 البوابة المحمية</h2></div><div id="authBox"><form id="secureLogin"><label>البريد الإلكتروني <input type="email" id="secureEmail" required autocomplete="username"></label><label>كلمة المرور <input type="password" id="securePassword" required autocomplete="current-password"></label><button class="action" type="submit" id="secureSubmit">دخول المنصة</button></form><p id="secureError" role="alert"></p></div><div id="secureDashboard" class="hidden"><div class="flex" style="justify-content:space-between"><h3 id="secureTitle">لوحتي</h3><button class="action secondary" id="secureLogout">تسجيل الخروج</button></div><div id="secureBody"></div></div></section></main><footer>English Learning Hub • Hakimah Almutairi</footer><script>
 const sections=[['▦','نظرة عامة'],['👩‍🎓','الطالبات والفصول'],['📝','تدريبات تفاعلية'],['📚','مكتبة الوحدات'],['🎯','مسار التمكّن'],['🌟','آفاق الإثراء'],['🏆','رواق التميّز'],['💬','بصمات التفاعل الرقمي'],['🎨','معرض إبداعات الطالبات'],['👑','ملكات الكتابة'],['📓','رائدات كتاب النشاط'],['🎓','متفوقات الاختبارات'],['👨‍👩‍👧','بوابة الأسرة'],['🗄️','سجل الفصل الدراسي'],['🛡️','صلاحيات الدخول'],['🌟','آفاق الطلاقة | Fluency Horizons'],['🪞','التأمل الذاتي | مرآة التعلم']];const el=document.getElementById('detail');document.getElementById('nav').innerHTML=sections.map((s,i)=>`<button class="tile" onclick="show(${i})"><span class="emoji">${s[0]}</span><b>${s[1]}</b></button>`).join('');function moveToPage(focus){
   if(focus)focus.focus({preventScroll:true});
   window.scrollTo({top:0,behavior:'instant'});
@@ -61,6 +61,7 @@ const tourDescriptions=[
 ];
 function show(i){shell(i,`<p class="notice">${tourDescriptions[i]}</p>`)}
 </script><script type="module">
+import {mountPublicStars,mountTeacherStars,mountFamilyStars} from "./assets/digital-stars.js";
 import {workbookLink,workbookReport} from "./assets/workbook.js";
 import {mountMirror} from "./assets/learning-mirror.js";
 import {mountFluency,progressView} from "./assets/fluency.js";
@@ -128,6 +129,8 @@ let teacherSection=null;
 let teacherSnapshot=null;
 let viewVersion=0;
 async function checked(query){const {data,error}=await query;if(error)throw error;return data}
+const starRpc=(name,args)=>checked(client.rpc(name,args));
+const refreshPublicStars=mountPublicStars($('publicStars'),starRpc);
 async function rows(table,columns){
   const result=[];
   for(let from=0;;from+=500){
@@ -568,7 +571,10 @@ async function teacherLoad(refresh=false){
     case 4: case 5:
       body=plansSection(current===4?'remedial':'enrichment')+activityRows(activities.filter(a=>current===4?a.kind==='remedial':['enrichment','reading','writing','listening','speaking'].includes(a.kind)));
       break;
-    case 6: case 7: case 8: case 9: case 10: case 11: body=honorsSection()+attachment('honors',options(honors.filter(x=>x.category===current),x=>studentName(x.student_id)+' — '+x.title));break;
+    case 7:
+      body='<div id="teacherStars"></div>'+card('سجل التكريم السابق',table(['الطالبة','العنوان','الأسبوع'],honors.filter(h=>h.category===7).map(h=>[studentName(h.student_id),h.title,h.week_start])));
+      break;
+    case 6: case 8: case 9: case 10: case 11: body=honorsSection()+attachment('honors',options(honors.filter(x=>x.category===current),x=>studentName(x.student_id)+' — '+x.title));break;
     case 12:
       body=card('دعوات الأسرة',form('issueFamily',select('id','الطالبة',activeOptions),'إصدار دعوة جديدة')+
         '<p class="muted">تنتهي الدعوة بعد 30 يومًا. أرسلي الرابط والرمز بشكل خاص وفي رسالتين منفصلتين. إصدار دعوة جديدة يلغي السابقة.</p><div id="familyInvite"></div>'+
@@ -594,6 +600,7 @@ async function teacherLoad(refresh=false){
   }
   const focusTitle=document.activeElement?.id==='teacherSectionTitle';
   showTeacherSection(body);
+  if(current===7)mountTeacherStars($('teacherStars'),starRpc,refreshPublicStars);
   for(const node of $('secureBody').querySelectorAll('[data-unit-workbook]')){
     node.append(workbookLink(books.find(b=>b.id===node.dataset.unitWorkbook),workbookTeacher));
   }
@@ -1284,13 +1291,14 @@ function openFamily(){
         sectionPanel(pages[2][1],table(['النشاط','الدرجة','من','التاريخ'],data.results.map(x=>[
           x.title,x.score,x.max_score,new Intl.DateTimeFormat('ar-SA',{dateStyle:'short',timeStyle:'short'}).format(new Date(x.submitted_at))
         ]))+(data.workbook?.length?'<h3>الملزمة التفاعلية</h3><div id="familyWorkbooks"></div>':''))+
-        sectionPanel(pages[3][1],table(['العنوان','التاريخ'],data.honors.map(x=>[x.title,x.week_start])))+
+        sectionPanel(pages[3][1],table(['العنوان','التاريخ'],data.honors.map(x=>[x.title,x.week_start]))+'<div id="familyStars"></div>')+
         sectionPanel(pages[4][1],table(['الرسالة','الرد'],data.messages.map(x=>[x.message,x.teacher_reply]))+
           '<form id="sendFamily"><label>رسالة <textarea name="message" required maxlength="1000"></textarea></label><button class="action">إرسال</button></form>')+
         sectionPanel(pages[5][1],'<div id="familyFluency"></div>')+
         '<button class="action secondary" id="exitFamily">تسجيل الخروج</button>';
       $('familyWorkbooks')?.append(workbookReport(data.workbook));
       $('familyFluency').append(progressView(data.fluency));
+      mountFamilyStars($('familyStars'),starRpc,familyInvite,pin);
       $('familyHome').hidden=true;
       installSectionBoard(root,restore);
       $('sendFamily').onsubmit=e=>{e.preventDefault();request(pin,e.target.elements.message.value,e.target)};

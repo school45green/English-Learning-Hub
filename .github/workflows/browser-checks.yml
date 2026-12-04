@@ -49,6 +49,15 @@ jobs:
                 })
               }),
               rpc: async (name, args) => {
+                if(name==='hub_stars_board')return {data:{visible:true,from:'2026-12-06',through:'2026-12-08',top:[{place:1,name:'تجريبية ت.',percent:100},{place:2},{place:4}],previous_top:[]}};
+                if(name==='hub_stars_teacher'){
+                  if(args.p_visible!==null)sessionStorage.setItem('stars-visible',String(args.p_visible));
+                  return {data:{visible:sessionStorage.getItem('stars-visible')!=='false',week:args.p_week||'2026-12-06',current:'2026-12-06',from:'2026-12-06',through:'2026-12-08',archives:['2026-11-29'],rows:[{place:1,full_name:'طالبة تجريبية كاملة',class_name:'Class A',days:3,completed:2,percent:100}]}};
+                }
+                if(name==='hub_stars_family'){
+                  if(args.p_allow!==null)sessionStorage.setItem('stars-consent',String(args.p_allow));
+                  return {data:{approved:sessionStorage.getItem('stars-consent')==='true'}};
+                }
                 if(name==='hub_workbook'){
                   const op=args.p_op,d=args.p_data;
                   const u6=(d.id||'').startsWith('u6-');
@@ -133,6 +142,11 @@ jobs:
                 assert.equal(await page.evaluate(()=>scrollY),0);
               };
               await home();
+              const stars=page.locator('#publicStars');
+              await stars.getByText('تجريبية ت.',{exact:true}).waitFor();
+              assert.equal(await stars.locator('.star-podium li').count(),2);
+              assert.equal(await stars.locator('.star-grid li').count(),1);
+              assert.equal(await stars.locator('[data-place="2"] small').count(),0);
               const link='http://127.0.0.1:8765/#school-lead='+'a'.repeat(64);
               await page.goto(link);
               await page.locator('#leadExit').waitFor();
@@ -324,6 +338,14 @@ jobs:
                 await page.getByText('جارٍ تحميل القسم…').waitFor({state:'hidden'});
                 assert.equal(await teacherNav.isVisible(),false);
                 assert.equal(await page.evaluate(() => scrollY),0);
+                if(i===7){
+                  const monitor=page.locator('#teacherStars');
+                  await monitor.getByText('طالبة تجريبية كاملة',{exact:true}).waitFor();
+                  await monitor.getByRole('button',{name:'إخفاء الإعلان'}).click();
+                  await monitor.getByRole('button',{name:'إظهار الإعلان'}).click();
+                  await monitor.locator('[data-period]').selectOption('2026-11-29');
+                  await monitor.getByRole('button',{name:'طباعة شهادة التميز'}).waitFor();
+                }
                 if(i===16){
                   const mirror=page.locator('#teacherMirror');
                   await mirror.getByRole('button',{name:/Listening/}).click();
@@ -427,6 +449,13 @@ jobs:
                 assert.equal(await family.locator('[data-section-board]').isVisible(),false);
                 assert.equal(await family.locator('[data-section-panel]:visible').count(),1);
                 assert.equal(await page.evaluate(() => scrollY),0);
+                if(i===3){
+                  const consent=family.locator('#familyStars');
+                  await consent.getByRole('button',{name:'أوافق على عرض الاسم المختصر'}).click();
+                  await consent.getByText('الموافقة مسجلة.',{exact:true}).waitFor();
+                  await consent.getByRole('button',{name:'سحب الموافقة'}).click();
+                  await consent.getByText('الاسم المختصر غير متاح للنشر.',{exact:true}).waitFor();
+                }
                 await family.locator('[data-section-back]').click();
               }
               await page.locator('#exitFamily').click();
