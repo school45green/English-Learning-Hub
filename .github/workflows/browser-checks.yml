@@ -340,7 +340,7 @@ jobs:
                 assert.equal(await page.evaluate(() => scrollY),0);
                 if(i===7){
                   const monitor=page.locator('#teacherStars');
-                  await monitor.getByText('طالبة تجريبية كاملة',{exact:true}).waitFor();
+                  await monitor.locator('td').getByText('طالبة تجريبية كاملة',{exact:true}).waitFor();
                   await monitor.getByRole('button',{name:'إخفاء الإعلان'}).click();
                   await monitor.getByRole('button',{name:'إظهار الإعلان'}).click();
                   await monitor.locator('[data-period]').selectOption('2026-11-29');
