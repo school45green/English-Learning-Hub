@@ -3,7 +3,8 @@ import {printPrivateTable} from './spreadsheet.js';
 const moods=[['😍','فهمت الدرس واستمتعت.'],['😊','فهمت الدرس جيدًا.'],['😕','أحتاج إلى مزيد من التدريب.'],['😔','أحتاج إلى إعادة الشرح.']];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button=(label,key)=>`<button type="button" class="action secondary" data-mirror="${key}">${label}</button>`;
-const title=l=>`${l.title} · ${l.course} · الوحدة ${l.unit} · الأسبوع ${l.week}`;
+const title=l=>`${l.title} · ${l.course} · ${l.class_name||''} · الوحدة ${l.unit} · الأسبوع ${l.week}`;
+const lessonKey=l=>`${l.id}|${l.class_id||''}`;
 const counts=l=>l.counts||[0,0,0,0];
 const percentages=l=>{
   const n=counts(l).reduce((a,b)=>a+b,0);
@@ -23,13 +24,13 @@ function mountMirror(root,{rpc,teacher=false,report=null}){
   const status=root.querySelector('[data-status]');
   let lessons=[],loaded=false;
   const visible=()=>lessons.filter(l=>[...filters.querySelectorAll('select')].every(s=>!s.value||String(l[s.name])===s.value));
-  const row=l=>[l.course,`${l.unit} · ${l.unit_title}`,l.week,l.title,counts(l).reduce((a,b)=>a+b,0),...percentages(l).map(v=>v+'٪'),l.reflection,l.action];
-  const headers=['المقرر','الوحدة','الأسبوع','الدرس','المشاركات',...moods.map(m=>m.join(' ')),'تأمل المعلمة','إجراء التحسين'];
+  const row=l=>[l.class_name||'—',l.course,`${l.unit} · ${l.unit_title}`,l.week,l.title,counts(l).reduce((a,b)=>a+b,0),...percentages(l).map(v=>v+'٪'),l.reflection,l.action,l.impact];
+  const headers=['الفصل','المقرر','الوحدة','الأسبوع','الدرس','المشاركات',...moods.map(m=>m.join(' ')),'تأمل المعلمة','إجراء التحسين','قياس أثر الإجراء'];
   const print=(rows)=>printPrivateTable('الثانوية الخامسة والأربعون — التأمل الذاتي في دروس اللغة الإنجليزية',[headers,...rows.map(row)]);
   function draw(){
     current.replaceChildren();
     const list=visible();
-    grid.innerHTML=list.map(l=>`<button type="button" class="tile" data-mirror="${esc(l.id)}"><span aria-hidden="true">${l.voted?'✅':'🪞'}</span> <b lang="en" dir="ltr">${esc(l.title)}</b><small style="display:block">${esc(l.course)} · الوحدة ${l.unit} · الأسبوع ${l.week}</small></button>`).join('');
+    grid.innerHTML=list.map(l=>`<button type="button" class="tile" data-mirror="${esc(lessonKey(l))}"><span aria-hidden="true">${l.voted?'✅':'🪞'}</span> <b lang="en" dir="ltr">${esc(l.title)}</b><small style="display:block">${esc(l.class_name||l.course)} · الوحدة ${l.unit} · الأسبوع ${l.week}</small></button>`).join('');
     status.textContent=list.length?'':'لا توجد دروس مطابقة.';
   }
   function lessonView(l){
@@ -38,8 +39,8 @@ function mountMirror(root,{rpc,teacher=false,report=null}){
     current.innerHTML=button('العودة إلى الدروس','back')+`<div class="secure-card"><h3 tabindex="-1">${esc(title(l))}</h3><p lang="en" dir="ltr">${esc(l.unit_title)}</p>`+
       (reads?`<h4>نتائج لوحة المشاعر</h4><p>المشاركات ${counts(l).reduce((a,b)=>a+b,0)}</p><div>${percentages(l).map((v,i)=>`<p><label>${moods[i].join(' ')} · ${v}٪ <meter min="0" max="100" value="${v}">${v}٪</meter></label></p>`).join('')}</div>`+
         (teacher&&l.suggestions?.length?`<details><summary>اقتراحات الطالبات</summary><ul>${l.suggestions.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></details>`:'')+
-        (teacher?`<form><label>تأملي الذاتي في ضوء آراء الطالبات <textarea name="reflection" rows="2" maxlength="1000">${esc(l.reflection)}</textarea></label><label>الإجراء الذي سأتخذه لتحسين الدرس القادم <textarea name="action" rows="2" maxlength="1000">${esc(l.action)}</textarea></label><button class="action">حفظ التأمل والإجراء</button></form>`:
-        `<h4>تأمل المعلمة</h4><p>${esc(l.reflection||'—')}</p><h4>إجراء التحسين</h4><p>${esc(l.action||'—')}</p>`)+button('طباعة هذا الدرس / حفظ PDF','lesson-print')
+        (teacher?`<form><label>تأملي الذاتي في ضوء آراء الطالبات <textarea name="reflection" rows="2" maxlength="4000">${esc(l.reflection)}</textarea></label><label>الإجراء الذي سأتخذه لتحسين الدرس القادم <textarea name="action" rows="2" maxlength="4000">${esc(l.action)}</textarea></label><label>قياس أثر الإجراء التطويري <textarea name="impact" rows="3" maxlength="4000">${esc(l.impact)}</textarea></label><button class="action">حفظ التأمل والإجراء وقياس الأثر</button></form>`:
+        `<h4>تأمل المعلمة</h4><p>${esc(l.reflection||'—')}</p><h4>إجراء التحسين</h4><p>${esc(l.action||'—')}</p><h4>قياس أثر الإجراء التطويري</h4><p>${esc(l.impact||'—')}</p>`)+button('طباعة هذا الدرس / حفظ PDF','lesson-print')
         :`<h4 lang="en" dir="ltr">How was your learning experience today?</h4>`+
         (l.voted?'<p>تم حفظ رأيك لهذا الدرس. 🌟</p>':`<div class="nav">${moods.map(([emoji,label],i)=>`<button type="button" class="tile" data-feeling="${i+1}" style="border-inline-start:4px solid ${['#dcaa38','#6ab194','#ca924c','#9982b6'][i]}"><span aria-hidden="true">${emoji}</span> ${label}</button>`).join('')}</div>`)+
         (l.voted?`<form><label>ما الذي تتمنين تحسينه في الدرس القادم؟ <span>اختياري · دون كتابة اسمكِ</span><textarea name="suggestion" maxlength="240" rows="2"></textarea></label><button class="action">حفظ الاقتراح</button></form>`:''))+'</div>';
@@ -63,15 +64,15 @@ function mountMirror(root,{rpc,teacher=false,report=null}){
       const save=e.submitter;save.disabled=true;
       const data=Object.fromEntries(new FormData(form));
       try{
-        await rpc(teacher?'notes':'suggest',{id:l.id,...data});
+        await rpc(teacher?'notes':'suggest',{id:l.id,...(teacher?{class_id:l.class_id}:{}),...data});
         if(teacher)Object.assign(l,data);
-        if(form.isConnected){status.textContent=teacher?'حُفظ التأمل والإجراء.':'حُفظ اقتراحكِ.';if(!teacher)form.remove()}
+        if(form.isConnected){status.textContent=teacher?'حُفظ التأمل والإجراء وقياس الأثر.':'حُفظ اقتراحكِ.';if(!teacher)form.remove()}
       }catch(error){if(form.isConnected)status.textContent=error.message}
       finally{save.disabled=false}
     };
   }
   grid.onclick=e=>{
-    const target=e.target.closest('[data-mirror]');if(target){status.textContent='';lessonView(lessons.find(l=>l.id===target.dataset.mirror))}
+    const target=e.target.closest('[data-mirror]');if(target){status.textContent='';lessonView(lessons.find(l=>lessonKey(l)===target.dataset.mirror))}
   };
   async function load(){
     if(loaded)return;
@@ -80,7 +81,7 @@ function mountMirror(root,{rpc,teacher=false,report=null}){
       lessons=admin?report:await rpc(teacher?'report':'lessons',{});
       if(!root.isConnected)return;
       loaded=true;
-      const groups=[['course','الصف',l=>l.course==='Mega Goal 1'?'أول ثانوي':l.course==='Mega Goal 3'?'ثالث ثانوي':l.course],['unit','الوحدة',l=>l.unit],['week','الأسبوع الدراسي',l=>l.week]];
+      const groups=[...(reads?[['class_id','الفصل',l=>l.class_name||'—']]:[]),['course','الصف',l=>l.course==='Mega Goal 1'?'أول ثانوي':l.course==='Mega Goal 3'?'ثالث ثانوي':l.course],['unit','الوحدة',l=>l.unit],['week','الأسبوع الدراسي',l=>l.week]];
       filters.innerHTML=groups.map(([key,label,display])=>`<label>${label}<select name="${key}"><option value="">الكل</option>${[...new Map(lessons.map(l=>[l[key],display(l)]))].map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select></label>`).join('')+(reads?button('طباعة التقرير / حفظ PDF','print'):'');
       filters.onchange=draw;
       const printer=filters.querySelector('[data-mirror=print]');if(printer)printer.onclick=()=>print(visible());
