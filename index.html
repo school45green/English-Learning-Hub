@@ -63,7 +63,7 @@ function show(i){shell(i,`<p class="notice">${tourDescriptions[i]}</p>`)}
 </script><script type="module">
 import {mountPublicStars,mountTeacherStars,mountFamilyStars} from "./assets/digital-stars.js";
 import {workbookLink,workbookReport} from "./assets/workbook.js";
-import {mountMirror} from "./assets/learning-mirror.js";
+import {mountMirror} from "./assets/learning-mirror.js?v=20261205-class";
 import {mountFluency,progressView} from "./assets/fluency.js";
 import {downloadWorkbook,printPrivateTable} from "./assets/spreadsheet.js";
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
@@ -274,7 +274,7 @@ async function studentWorkbooks(root,code){
   }catch(error){if(root.isConnected)root.textContent='تعذّر تحميل الملزمة: '+error.message}
 }
 function mirror(root,code,teacher=false){
-  mountMirror(root,{teacher,rpc:(p_op,p_data)=>checked(client.rpc('hub_learning_mirror',{p_op,p_data,p_token:code?.token??null}))});
+  mountMirror(root,{teacher,rpc:(p_op,p_data)=>checked(client.rpc(teacher?'mirror_portal':'hub_learning_mirror',{p_op,p_data,p_token:code?.token??null}))});
 }
 function fluency(root,code,teacher=false,classes=[],students=[]){
   mountFluency(root,{teacher,classes,students,readFile:readLearningFile,
