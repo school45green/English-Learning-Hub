@@ -244,6 +244,7 @@ jobs:
               await page.locator('#studentToggle').click();
               await student.getByRole('heading',{name:'مرحبًا طالبة تجريبية'}).waitFor();
               await page.locator('#secureLogout').click();
+              await home();
               await page.reload();
               await page.locator('#studentToggle').click();
               await form.getByRole('button',{name:'دخول',exact:true}).waitFor();
