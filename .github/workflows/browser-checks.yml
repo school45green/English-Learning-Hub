@@ -110,6 +110,31 @@ jobs:
                 }
                 if(name==='hub_leadership_session')return {data:{role:'principal',report:{classes:[],plans:[],results:[],honors:[],mirror:[lesson],workbook:wbReport}}};
                 if(name==='hub_leadership_report')return args.p_key==='test-only'?{data:{classes:[],plans:[],results:[],honors:[]}}:{error:{message:'Forbidden'}};
+                if(name==='hub_heart'){
+                  const a=args.p_action,d=args.p_data;
+                  const daily={ar:'خطوة صغيرة تصنع فرقًا.',en:'Small steps make a difference.'};
+                  let letters=JSON.parse(sessionStorage.getItem('heart-letters')||'[]');
+                  let replies=JSON.parse(sessionStorage.getItem('heart-replies')||'[]');
+                  if(a==='status')return {data:args.p_token?{daily,unread:replies.filter(x=>!x.seen).length}:{unread:letters.filter(x=>!x.seen).length}};
+                  if(a==='send_letter'){
+                    letters.push({id:d.request_id,category:d.category,body:d.body,sent_day:'2026-12-06',
+                      name:d.anonymous?null:'طالبة تجريبية',replyable:!d.anonymous,seen:false,replies:[]});
+                    sessionStorage.setItem('heart-letters',JSON.stringify(letters));
+                    return {data:true};
+                  }
+                  if(a==='teacher_inbox')return {data:{letters,students:[],classes:[],stats:{thanks:1,support:1}}};
+                  if(a==='mark_read'){letters.find(x=>x.id===d.id).seen=true;sessionStorage.setItem('heart-letters',JSON.stringify(letters));return {data:true};}
+                  if(a==='reply'){
+                    replies.push({body:d.body,sent_at:'2026-12-06T12:00:00Z',is_reply:true,seen:false});
+                    sessionStorage.setItem('heart-replies',JSON.stringify(replies));
+                    return {data:true};
+                  }
+                  if(a==='student_inbox'){
+                    sessionStorage.setItem('heart-replies',JSON.stringify(replies.map(x=>({...x,seen:true}))));
+                    return {data:replies};
+                  }
+                  if(a==='phrases')return {data:[{id:1,...daily}]};
+                }
                 if(name==='hub_family_student_sign_in' || name==='hub_family_student_session'){
                   const data={student:{name:'طالبة الأسرة التجريبية'},activities:[],plans:[],honors:[{title:'إنجاز تجريبي',week_start:'2026-12-06'}],
                     official_results:[{title:'اختبار الأسرة التجريبي',score:13,max_score:15,submitted_at:'2026-12-06T09:00:00Z'}]};
@@ -272,6 +297,61 @@ jobs:
               await page.locator('#familyToggle').click();
               await familyLogin.getByRole('button',{name:'متابعة ابنتي'}).waitFor();
               await page.locator('#familyHome').click();
+              const loginForHeart=async()=>{
+                await page.locator('#studentToggle').click();
+                const form=page.locator('#studentCodeForm');
+                await form.locator('[name=grade]').selectOption({label:'أول ثانوي'});
+                await form.locator('[name=class_id]').selectOption('test-class');
+                await form.locator('[name=name]').fill('طالبة تجريبية');
+                await form.locator('[name=pin]').fill('0042');
+                await form.getByRole('button',{name:'دخول',exact:true}).click();
+                await page.locator('#studentDailyHeart').getByText('Small steps make a difference.',{exact:true}).waitFor();
+              };
+              await loginForHeart();
+              const studentDaily=page.locator('#studentDailyHeart');
+              assert.match(await studentDaily.getByRole('heading').innerText(),/^مرحبًا طالبة 🌷$/);
+              await studentDaily.getByText('بكل حب، معلمتك حكيمة المطيري',{exact:true}).waitFor();
+              assert.equal(await page.evaluate(()=>document.querySelector('#studentDailyHeart').getBoundingClientRect().bottom
+                <=document.querySelector('#secureBody [data-section-board]').getBoundingClientRect().top),true);
+              await page.locator('#secureBody [data-section-board]').getByRole('button',{name:/من القلب إلى القلب/}).click();
+              const heart=page.locator('#studentHeart');
+              await heart.getByText('Small steps make a difference.',{exact:true}).waitFor();
+              await heart.getByRole('radio',{name:/شكر وامتنان/}).check();
+              await heart.getByRole('textbox',{name:/رسالتكِ/}).fill('رسالة اختبار باسمي');
+              await heart.getByRole('radio',{name:'إرسال الرسالة باسمي',exact:true}).check();
+              await heart.getByRole('button',{name:/أرسلي رسالتك/}).click();
+              await heart.getByText(/وصلت رسالتك إلى معلمتك/).waitFor();
+              await heart.getByRole('radio',{name:/أحتاج إلى تشجيع/}).check();
+              await heart.getByRole('textbox',{name:/رسالتكِ/}).fill('اختبار رسالة دون اسم');
+              await heart.getByRole('radio',{name:'إرسال الرسالة دون إظهار اسمي',exact:true}).check();
+              await heart.getByRole('button',{name:/أرسلي رسالتك/}).click();
+              await heart.getByText(/وصلت رسالتك إلى معلمتك/).waitFor();
+              await page.locator('#secureLogout').click();
+              await home();
+              await page.goto('http://127.0.0.1:8765/?teacher=1');
+              await page.locator('#secureToggle').click();
+              const heartTile=page.locator('#teacherNav').getByRole('button',{name:/من القلب إلى القلب/});
+              await heartTile.getByText('💌 2 غير مقروءة',{exact:true}).waitFor();
+              await heartTile.click();
+              const teacherHeart=page.locator('#teacherHeart');
+              const anonymous=teacherHeart.locator('[data-letter]').filter({hasText:'اختبار رسالة دون اسم'});
+              await anonymous.locator('summary').click();
+              await anonymous.getByText('اختبار رسالة دون اسم',{exact:true}).waitFor();
+              assert.equal(await anonymous.getByRole('button',{name:'إرسال الرد'}).count(),0);
+              const named=teacherHeart.locator('[data-letter]').filter({hasText:'رسالة اختبار باسمي'});
+              await named.locator('summary').click();
+              await named.locator('[data-heart-template]').selectOption('I believe in you. Keep shining!');
+              await named.getByRole('button',{name:'إرسال الرد'}).click();
+              await teacherHeart.getByText('تم الحفظ.',{exact:true}).waitFor();
+              await page.locator('#secureLogout').click();
+              await page.goto('http://127.0.0.1:8765/');
+              await loginForHeart();
+              await studentDaily.getByRole('button',{name:/رسائل جديدة من معلمتكِ/}).click();
+              await heart.getByText('I believe in you. Keep shining!',{exact:true}).waitFor();
+              await page.locator('#secureLogout').click();
+              await home();
+              assert.deepEqual(errors,[]);
+              console.log(name+' Heart to Heart checks passed');
               if(name==='iPhone 13'){await context.close();continue}
               await home();
               const stars=page.locator('#publicStars');
@@ -351,10 +431,10 @@ jobs:
               await form.getByRole('button',{name:'إرسال طلب للمعلمة'}).click();
               await page.getByText(/تعذّر إرسال الطلب الآن/).waitFor();
               await signIn('آمنة التجربة','٠٠٤٢',true);
-              await student.getByRole('heading',{name:'مرحبًا طالبة تجريبية'}).waitFor();
+              await student.getByRole('heading',{name:/^مرحبًا طالبة/}).waitFor();
               await page.reload();
               await page.locator('#studentToggle').click();
-              await student.getByRole('heading',{name:'مرحبًا طالبة تجريبية'}).waitFor();
+              await student.getByRole('heading',{name:/^مرحبًا طالبة/}).waitFor();
               await page.locator('#secureLogout').click();
               await home();
               await page.reload();
@@ -363,7 +443,7 @@ jobs:
               assert.equal(await page.locator('#secureDashboard').isVisible(),false);
               for (const typedName of ['آمنة التجربة', 'آمنة بنت خالد التجربة', 'امنه   التجربه']) {
                 await signIn(typedName, '٠٠٤٢');
-                await student.getByRole('heading',{name:'مرحبًا طالبة تجريبية'}).waitFor();
+                await student.getByRole('heading',{name:/^مرحبًا طالبة/}).waitFor();
               }
               await student.getByRole('button',{name:/مكتبة الوحدات/}).click();
               const third=page.locator('#studentWorkbooks > details').filter({has:page.getByText('Mega Goal 3',{exact:true})});
@@ -503,7 +583,7 @@ jobs:
               await page.locator('#secureToggle').click();
               const teacherNav = page.locator('#teacherNav');
               await teacherNav.waitFor();
-              assert.equal(await teacherNav.locator('button').count(),17);
+              assert.equal(await teacherNav.locator('button').count(),18);
               for (let i=0;i<17;i++) {
                 await teacherNav.locator('button').nth(i).click();
                 await page.locator('#teacherSectionTitle').waitFor();
