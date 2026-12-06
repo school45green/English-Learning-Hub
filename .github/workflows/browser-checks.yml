@@ -110,6 +110,17 @@ jobs:
                 }
                 if(name==='hub_leadership_session')return {data:{role:'principal',report:{classes:[],plans:[],results:[],honors:[],mirror:[lesson],workbook:wbReport}}};
                 if(name==='hub_leadership_report')return args.p_key==='test-only'?{data:{classes:[],plans:[],results:[],honors:[]}}:{error:{message:'Forbidden'}};
+                if(name==='hub_family_student_sign_in' || name==='hub_family_student_session'){
+                  const data={student:{name:'طالبة الأسرة التجريبية'},activities:[],plans:[],honors:[{title:'إنجاز تجريبي',week_start:'2026-12-06'}],
+                    official_results:[{title:'اختبار الأسرة التجريبي',score:13,max_score:15,submitted_at:'2026-12-06T09:00:00Z'}]};
+                  if(name==='hub_family_student_sign_in'){
+                    if(args.p_class!=='test-class'||args.p_pin!=='0042')return {data:null};
+                    if(args.p_remember)sessionStorage.setItem('remember-family','true');
+                    return {data:{token:'family-test-session',data}};
+                  }
+                  if(args.p_logout){sessionStorage.removeItem('remember-family');return {data:null};}
+                  return {data:sessionStorage.getItem('remember-family')?data:null};
+                }
                 if (name === 'hub_family') return {data:{student:{name:'طالبة تجريبية'},activities:[],plans:[],results:[],honors:[],messages:[],workbook:wbReport}};
                 if (name === 'hub_login_classes') return {data:[{id:'test-class',name:'فصل وهمي',grade_level:'أول ثانوي'}]};
                 if (name === 'hub_official_exam') {
@@ -235,6 +246,32 @@ jobs:
               assert.deepEqual(errors,[]);
               console.log(name+' student login layout passed');
               await page.locator('#closeSecure').click();
+              await page.locator('#familyToggle').click();
+              const familyLogin=page.locator('#familyStudentLogin');
+              await familyLogin.locator('[name=grade]').selectOption({label:'أول ثانوي'});
+              await familyLogin.locator('[name=class_id]').selectOption('test-class');
+              await familyLogin.locator('[name=name]').fill('اسم مختصر');
+              await familyLogin.locator('[name=pin]').fill('0043');
+              await familyLogin.getByRole('button',{name:'متابعة ابنتي'}).click();
+              await page.locator('#familyStatus').getByText(/تعذّر الدخول/).waitFor();
+              await familyLogin.locator('[name=pin]').fill('٠٠٤٢');
+              await familyLogin.getByRole('checkbox',{name:/تذكرني/}).check();
+              await familyLogin.getByRole('button',{name:'متابعة ابنتي'}).click();
+              const familyReport=page.locator('#familyData');
+              await familyReport.getByText('اختبار الأسرة التجريبي',{exact:true}).waitFor();
+              assert.equal(await familyReport.getByRole('textbox').count(),0);
+              await familyReport.locator('[data-section-back]').click();
+              assert.equal(await familyReport.getByRole('button',{name:/مراسلة المعلمة|رمز دخول الطالبة/}).count(),0);
+              await familyReport.getByRole('button',{name:/التكريم/}).click();
+              await familyReport.getByText('إنجاز تجريبي',{exact:true}).waitFor();
+              await page.reload();
+              await page.locator('#familyToggle').click();
+              await familyReport.getByText('اختبار الأسرة التجريبي',{exact:true}).waitFor();
+              await familyReport.getByRole('button',{name:'تسجيل الخروج'}).click();
+              await home();
+              await page.locator('#familyToggle').click();
+              await familyLogin.getByRole('button',{name:'متابعة ابنتي'}).waitFor();
+              await page.locator('#familyHome').click();
               if(name==='iPhone 13'){await context.close();continue}
               await home();
               const stars=page.locator('#publicStars');
