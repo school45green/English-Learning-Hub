@@ -198,7 +198,10 @@ jobs:
               const form = page.locator('#studentCodeForm');
               const student = page.locator('#secureBody');
               const signIn = async (typedName, pin) => {
-                await page.locator('#studentToggle').click();
+                if (await page.locator('#secureDashboard').isVisible()) {
+                  await page.locator('#secureLogout').click();
+                }
+                if (!await form.isVisible()) await page.locator('#studentToggle').click();
                 await form.locator('[name=grade]').selectOption({label:'أول ثانوي'});
                 await form.locator('[name=class_id]').selectOption('test-class');
                 await form.locator('[name=name]').fill(typedName);
