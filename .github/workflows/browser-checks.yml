@@ -85,7 +85,7 @@ jobs:
                   const q=questions[state.step];
                   return {data:{...state,id:key,total:questions.length,completed:!q,question:q?{...q,correct:undefined}:null}};
                 }
-                if(name==='hub_learning_mirror'){
+                if(name==='hub_learning_mirror'||name==='mirror_portal'){
                   if(args.p_op==='vote')sessionStorage.setItem('mirror-vote','1');
                   return {data:['report','lessons'].includes(args.p_op)?[{...lesson,voted:sessionStorage.getItem('mirror-vote')==='1'}]:{}};
                 }
@@ -107,7 +107,7 @@ jobs:
                 if(name==='hub_leadership_report')return args.p_key==='test-only'?{data:{classes:[],plans:[],results:[],honors:[]}}:{error:{message:'Forbidden'}};
                 if (name === 'hub_family') return {data:{student:{name:'طالبة تجريبية'},activities:[],plans:[],results:[],honors:[],messages:[],workbook:wbReport}};
                 if (name === 'hub_login_classes') return {data:[{id:'test-class',name:'فصل وهمي',grade_level:'أول ثانوي'}]};
-                if (name === 'hub_student_sign_in' && args.p_pin === '0042') return {data:{
+                if (name === 'hub_student_sign_in' && args.p_class === 'test-class' && args.p_pin === '0042') return {data:{
                   token:'fictional-token',
                   dashboard:{student:{name:'طالبة تجريبية'},activities:[{id:'test',title:'Practice quiz',questions:[{id:'q1',prompt:'Choose an answer',choices:['True','False']}],attempts_used:0,max_attempts:1}],results:[]}
                 }};
@@ -195,14 +195,26 @@ jobs:
                 assert.equal(await page.locator('#detail').isVisible(),false);
               }
               await page.locator('#sectionBoard > button').click();
-              await page.locator('#studentToggle').click();
               const form = page.locator('#studentCodeForm');
-              await form.locator('[name=grade]').selectOption({label:'أول ثانوي'});
-              await form.locator('[name=class_id]').selectOption('test-class');
-              await form.locator('[name=name]').fill('طالبة تجريبية');
-              await form.locator('[name=pin]').fill('0042');
-              await form.locator('button').click();
               const student = page.locator('#secureBody');
+              const signIn = async (typedName, pin) => {
+                if (await page.locator('#secureDashboard').isVisible()) {
+                  await page.locator('#secureLogout').click();
+                }
+                if (!await form.isVisible()) await page.locator('#studentToggle').click();
+                await form.locator('[name=grade]').selectOption({label:'أول ثانوي'});
+                await form.locator('[name=class_id]').selectOption('test-class');
+                await form.locator('[name=name]').fill(typedName);
+                await form.locator('[name=pin]').fill(pin);
+                await form.locator('button').click();
+              };
+              await signIn('آمنة التجربة', '0043');
+              await page.locator('#secureError').getByText(/تحققي من المرحلة والفصل والرمز/).waitFor();
+              assert.equal(await page.locator('#secureDashboard').isVisible(),false);
+              for (const typedName of ['آمنة التجربة', 'آمنة بنت خالد التجربة', 'امنه   التجربه']) {
+                await signIn(typedName, '٠٠٤٢');
+                await student.getByRole('heading',{name:'مرحبًا طالبة تجريبية'}).waitFor();
+              }
               await student.getByRole('button',{name:/مكتبة الوحدات/}).click();
               const third=page.locator('#studentWorkbooks > details').filter({has:page.getByText('Mega Goal 3',{exact:true})});
               await third.locator('summary').getByText('Mega Goal 3',{exact:true}).click();
@@ -352,8 +364,8 @@ jobs:
                   assert.equal(await mirror.locator('meter').first().getAttribute('value'),'50');
                   await mirror.locator('[name=reflection]').fill('تأمل جديد');
                   await mirror.locator('[name=action]').fill('إجراء جديد');
-                  await mirror.getByRole('button',{name:'حفظ التأمل والإجراء'}).click();
-                  await mirror.getByText('حُفظ التأمل والإجراء.',{exact:true}).waitFor();
+                  await mirror.getByRole('button',{name:'حفظ التأمل والإجراء وقياس الأثر'}).click();
+                  await mirror.getByText('حُفظ التأمل والإجراء وقياس الأثر.',{exact:true}).waitFor();
                   await page.evaluate(()=>{
                     const append=document.body.append;
                     document.body.append=function(...nodes){
