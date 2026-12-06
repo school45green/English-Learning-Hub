@@ -1363,7 +1363,7 @@ async function showStudentLogin(){
  form.id='studentCodeForm';
  form.innerHTML='<h3>دخول الطالبة</h3>'+
    select('grade','المرحلة','')+select('class_id','الفصل','')+
-   fields('name','اسم الطالبة كما هو في الكشف','maxlength="200" autocomplete="name"')+
+   fields('name','اسم الطالبة الأول واسم العائلة أو الاسم الكامل','maxlength="200" autocomplete="name"')+
    fields('pin','الرمز الرباعي','type="password" dir="ltr" inputmode="numeric" maxlength="4" pattern="[0-9٠-٩۰-۹]{4}" autocomplete="off"')+
    button('دخول');
  $('authBox').prepend(form);
@@ -1396,7 +1396,7 @@ async function showStudentLogin(){
         if(result)void client.rpc('hub_student_session',{p_token:result.token,p_logout:true}).then(()=>{});
         return;
       }
-      if(!result)throw new Error('تعذّر الدخول. تحققي من الفصل والاسم والرمز أو أعيدي المحاولة لاحقًا.');
+      if(!result)throw new Error('تعذّر الدخول. تحققي من المرحلة والفصل والرمز، أو أعيدي المحاولة لاحقًا.');
       codeSession=result.token;
       await studentLoad({token:result.token},result.dashboard);
       if(version!==viewVersion)return;
