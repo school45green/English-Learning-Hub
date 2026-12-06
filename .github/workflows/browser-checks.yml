@@ -85,7 +85,7 @@ jobs:
                   const q=questions[state.step];
                   return {data:{...state,id:key,total:questions.length,completed:!q,question:q?{...q,correct:undefined}:null}};
                 }
-                if(name==='hub_learning_mirror'){
+                if(name==='hub_learning_mirror'||name==='mirror_portal'){
                   if(args.p_op==='vote')sessionStorage.setItem('mirror-vote','1');
                   return {data:['report','lessons'].includes(args.p_op)?[{...lesson,voted:sessionStorage.getItem('mirror-vote')==='1'}]:{}};
                 }
@@ -364,8 +364,8 @@ jobs:
                   assert.equal(await mirror.locator('meter').first().getAttribute('value'),'50');
                   await mirror.locator('[name=reflection]').fill('تأمل جديد');
                   await mirror.locator('[name=action]').fill('إجراء جديد');
-                  await mirror.getByRole('button',{name:'حفظ التأمل والإجراء'}).click();
-                  await mirror.getByText('حُفظ التأمل والإجراء.',{exact:true}).waitFor();
+                  await mirror.getByRole('button',{name:'حفظ التأمل والإجراء وقياس الأثر'}).click();
+                  await mirror.getByText('حُفظ التأمل والإجراء وقياس الأثر.',{exact:true}).waitFor();
                   await page.evaluate(()=>{
                     const append=document.body.append;
                     document.body.append=function(...nodes){
