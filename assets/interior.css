@@ -56,8 +56,8 @@ section.hub-section:not([hidden]){display:block}
 }
 .hub-section .hub-section-title::before{content:"";inline-size:8px;block-size:8px;flex:none;border-radius:50%;background:var(--hub-shade)}
 .hub-interior .hub-section-title[data-hub-art]{
-  min-height:clamp(74px,13vw,125px);padding-inline-end:clamp(85px,23vw,260px);
-  background: url('./learning-companions.webp') no-repeat left 12px bottom / clamp(80px,21%,220px) auto,
+  min-height:clamp(74px,13vw,125px);padding-inline-end:clamp(108px,23vw,205px);
+  background: url('./learning-companions.webp') no-repeat left 12px bottom / auto clamp(62px,11vw,114px),
               linear-gradient(100deg,#ffffffc9,var(--hub-tint));
 }
 .hub-interior .secure-card,.hub-interior .family-glass,.hub-interior .heart-glass{
