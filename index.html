@@ -62,6 +62,7 @@ const tourDescriptions=[
 function show(i){shell(i,`<p class="notice">${tourDescriptions[i]}</p>`)}
 </script><script type="module">
 import {saveStudentSession,readStudentSession,clearStudentSession} from "./assets/student-session.js";
+import {mountOfficialExams} from "./assets/official-exams.js";
 import {mountPublicStars,mountTeacherStars,mountFamilyStars} from "./assets/digital-stars.js";
 import {workbookLink,workbookReport} from "./assets/workbook.js";
 import {mountMirror} from "./assets/learning-mirror.js?v=20261205-class";
@@ -130,6 +131,7 @@ const kinds=Object.entries(labels).map(([id,name])=>({id,name}));
 let teacherSection=null;
 let teacherSnapshot=null;
 let viewVersion=0;
+const examRpc=token=>(p_action,p_exam=null,p_data={})=>checked(client.rpc('hub_official_exam',{p_action,p_exam,p_data,p_token:token??null}));
 async function checked(query){const {data,error}=await query;if(error)throw error;return data}
 const starRpc=(name,args)=>checked(client.rpc(name,args));
 const refreshPublicStars=mountPublicStars($('publicStars'),starRpc);
@@ -545,7 +547,7 @@ async function teacherLoad(refresh=false){
       card('تعديل بيانات طالبة',form('editStudent',select('id','الطالبة',studentOptions)+fields('full_name','الاسم','maxlength="160"')+select('class_id','الفصل',classOptions)+select('active','الحالة','<option value="true">نشطة</option><option value="false">إيقاف (حذف من قائمة النشطات)</option>')));
       break;
     }
-    case 2: body=card('الاختبارات المحفوظة',
+    case 2: body='<div class="secure-card" id="teacherOfficialExams"></div>'+card('الاختبارات المحفوظة',
       '<div class="flex" id="quizFilters">'+filter('qGrade','المرحلة',[...new Set(classes.map(c=>c.grade_level).filter(Boolean))].map(id=>({id})),x=>x.id)+filter('qClass','الفصل',classes,x=>x.name)+filter('qUnit','الوحدة',[...new Set(saved.map(a=>a.unit_no).filter(x=>x!=null))].sort((a,b)=>a-b).map(id=>({id})),x=>x.id)+filter('qState','الحالة',['منشور','مسودة','مغلق'].map(id=>({id})),x=>x.id)+'</div><div id="quizList"></div><div id="quizDetail" tabindex="-1"></div>')+activityForm+publishing;break;
     case 3: {
       workbookTeacher=workbookOptions(null,true,classes.filter(c=>!c.archived_at),students.filter(s=>s.active));
@@ -602,6 +604,7 @@ async function teacherLoad(refresh=false){
   }
   const focusTitle=document.activeElement?.id==='teacherSectionTitle';
   showTeacherSection(body);
+  if(current===2)mountOfficialExams($('teacherOfficialExams'),examRpc(),{teacher:true});
   if(current===14)void showPinRequests($('pinRequests'));
   if(current===7)mountTeacherStars($('teacherStars'),starRpc,refreshPublicStars);
   for(const node of $('secureBody').querySelectorAll('[data-unit-workbook]')){
@@ -1200,7 +1203,7 @@ const restore=root.dataset.activeSection ? Number(root.dataset.activeSection) : 
 $('secureTitle').textContent='🌸 بوابة الطالبة';
 const pages=[['📝','أنشطتي'],['📊','درجاتي'],['📚','مكتبة الوحدات'],['🎯','خططي التعليمية'],['🏆','التكريم'],sections[15],sections[16]];
 root.innerHTML=`<div class="secure-card"><h3>مرحبًا ${safe(student.full_name||student.name||'بكِ')}</h3><p>${safe(student.class_name||'')}</p></div>`+
-sectionMenu(pages)+sectionPanel(pages[0][1],'<p id="studentActivityStatus" role="status"></p><div id="myActivities"></div>')+
+sectionMenu(pages)+sectionPanel(pages[0][1],'<p id="studentActivityStatus" role="status"></p><div id="studentOfficialExams"></div><div id="myActivities"></div>')+
 sectionPanel(pages[1][1],'<div id="myResults"></div>')+
 sectionPanel(pages[2][1],'<div id="studentWorkbooks"></div>'+table(['الوحدة','النشاط','المهارة'],[...activities].sort((a,b)=>(a.unit??0)-(b.unit??0)).map(a=>[a.unit,a.title,a.skill])))+
 sectionPanel(pages[3][1],['remedial','enrichment'].map(kind=>card(kind==='remedial'?'خططي العلاجية':'خططي الإثرائية',
@@ -1210,6 +1213,7 @@ void studentWorkbooks($('studentWorkbooks'),code);
 mirror($('studentMirror'),code);
 fluency($('studentFluency'),code);
 installSectionBoard(root,restore,$('closeSecure'));
+mountOfficialExams($('studentOfficialExams'),examRpc(code?.token));
 for(const a of activities){const box=document.createElement('div');box.className='secure-card';const title=document.createElement('h3');title.textContent=a.title||'نشاط';box.append(title);if(a.resource)box.append(resourceButton('units',a.id,code));const form=document.createElement('form');const questions=Array.isArray(a.questions)?a.questions:(Array.isArray(a.answer_key?.questions)?a.answer_key.questions:[]);if(a.attempts_used>=a.max_attempts){box.append('اكتملت المحاولات المتاحة.');$('myActivities').append(box);continue}if(!questions.length){const p=document.createElement('p');p.textContent='لا توجد أسئلة متاحة لهذا النشاط حاليًا.';box.append(p);$('myActivities').append(box);continue}questions.forEach((q,i)=>{const field=document.createElement('fieldset');const legend=document.createElement('legend');legend.textContent=q.question||q.prompt||'Question '+(i+1);field.append(legend);(q.options||q.choices||[]).forEach((opt,j)=>{const lab=document.createElement('label');lab.className='quiz-option';const input=document.createElement('input');input.type='radio';input.name='q'+i;input.value=String(j);input.required=true;input.checked=a.draft?.[q.id]===opt;lab.append(input,document.createTextNode(' '+(typeof opt==='string'?opt:opt.text||String(opt))));field.append(lab)});form.append(field)});const btn=document.createElement('button');btn.className='action';btn.textContent='تسليم النشاط';form.append(btn);const status=document.createElement('p');
 let revision=a.draft_revision??0;
 let save=Promise.resolve();
