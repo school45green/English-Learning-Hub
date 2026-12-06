@@ -1381,10 +1381,11 @@ function leaveCodeSession(){
  delete $('secureBody').dataset.activeSection;
  $('secureDashboard').classList.add('hidden');
  $('authBox').classList.remove('hidden');
- if(token){
-   void clearStudentSession().catch(()=>{});
-   void client.rpc('hub_student_session',{p_token:token,p_logout:true}).then(()=>{});
- }
+ if(token)return Promise.allSettled([
+   clearStudentSession(),
+   checked(client.rpc('hub_student_session',{p_token:token,p_logout:true}))
+ ]);
+ return Promise.resolve([]);
 }
 function showEmailLogin(){
  teacherSection=null;
@@ -1421,7 +1422,19 @@ async function showStudentLogin(){
    '<p>إذا تعذّر دخول الأسرة، اختاري مرحلتكِ وفصلكِ واكتبي اسمكِ في النموذج أعلاه ثم أرسلي طلبًا للمعلمة.</p>'+
    '<button type="button" class="action secondary" id="requestStudentPin">إرسال طلب للمعلمة</button></div>';
  $('authBox').prepend(form);
- $('secureLogout').onclick=()=>{leaveCodeSession();showHome()};
+ $('secureLogout').onclick=async()=>{
+   const cleanup=leaveCodeSession();
+   $('secureArea').classList.add('hidden');
+   const logoutVersion=viewVersion;
+   const results=await cleanup;
+   if(logoutVersion!==viewVersion)return;
+   showHome();
+   if(results.some(result=>result.status==='rejected')){
+     $('homeWelcome').append(Object.assign(document.createElement('p'),{
+       textContent:'تعذّر تأكيد إنهاء الجلسة المحفوظة. أغلقي المتصفح وأعيدي المحاولة عند عودة الاتصال.'
+     }));
+   }
+ };
  $('closeSecure').onclick=()=>{leaveCodeSession();switchView(false)};
  const submit=form.querySelector('[type=submit]');
  const recoveryButton=$('requestStudentPin');
