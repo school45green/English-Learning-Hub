@@ -135,8 +135,30 @@ jobs:
                   }
                   if(a==='phrases')return {data:[{id:1,...daily}]};
                 }
+                if(name==='hub_family_mail'){
+                  const op=args.p_action,data=args.p_data;
+                  const fixture=JSON.parse(sessionStorage.getItem('family-mail-fixture')||'null');
+                  if(op==='status')return {data:{unread:fixture?(args.p_token?(fixture.teacher_reply&&!fixture.familySeen?1:0):(!fixture.teacher_seen_at?1:0)):0}};
+                  if(op==='send'){
+                    sessionStorage.setItem('family-mail-fixture',JSON.stringify({id:data.request_id,sender:'family',
+                      full_name:'طالبة الأسرة التجريبية',class_name:'فصل وهمي',available:true,
+                      message:data.body,created_at:'2026-12-07T07:00:00Z'}));
+                    return {data:true};
+                  }
+                  if(op==='inbox'){
+                    if(fixture){fixture.familySeen=true;sessionStorage.setItem('family-mail-fixture',JSON.stringify(fixture));}
+                    return {data:fixture?[fixture]:[]};
+                  }
+                  if(op==='teacher_inbox')return {data:{messages:fixture?[fixture]:[],classes:[],students:[]}};
+                  if(op==='mark_read'||op==='reply'){
+                    fixture.teacher_seen_at='2026-12-07T07:00:00Z';
+                    if(op==='reply'){fixture.teacher_reply=data.body;fixture.familySeen=false;}
+                    sessionStorage.setItem('family-mail-fixture',JSON.stringify(fixture));
+                    return {data:true};
+                  }
+                }
                 if(name==='hub_family_student_sign_in' || name==='hub_family_student_session'){
-                  const data={student:{name:'طالبة الأسرة التجريبية'},activities:[],plans:[],honors:[{title:'إنجاز تجريبي',week_start:'2026-12-06'}],
+                  const data={student:{name:'طالبة الأسرة التجريبية',class_name:'فصل وهمي'},activities:[],plans:[],honors:[{title:'إنجاز تجريبي',week_start:'2026-12-06'}],
                     official_results:[{title:'اختبار الأسرة التجريبي',score:13,max_score:15,submitted_at:'2026-12-06T09:00:00Z'}]};
                   if(name==='hub_family_student_sign_in'){
                     if(args.p_class!=='test-class'||args.p_pin!=='0042')return {data:null};
@@ -283,15 +305,22 @@ jobs:
               await familyLogin.getByRole('checkbox',{name:/تذكرني/}).check();
               await familyLogin.getByRole('button',{name:'متابعة ابنتي'}).click();
               const familyReport=page.locator('#familyData');
+              await familyReport.getByRole('heading',{name:/أهلًا بكِ، شريكتنا/}).waitFor();
+              await familyReport.getByText('فصل وهمي',{exact:true}).waitFor();
+              await familyReport.getByRole('button',{name:/نتائج الاختبارات/}).click();
               await familyReport.getByText('اختبار الأسرة التجريبي',{exact:true}).waitFor();
-              assert.equal(await familyReport.getByRole('textbox').count(),0);
               await familyReport.locator('[data-section-back]').click();
-              assert.equal(await familyReport.getByRole('button',{name:/مراسلة المعلمة|رمز دخول الطالبة/}).count(),0);
-              await familyReport.getByRole('button',{name:/التكريم/}).click();
+              await familyReport.getByRole('button',{name:/الإنجازات والتميز/}).click();
               await familyReport.getByText('إنجاز تجريبي',{exact:true}).waitFor();
               await page.reload();
               await page.locator('#familyToggle').click();
-              await familyReport.getByText('اختبار الأسرة التجريبي',{exact:true}).waitFor();
+              await familyReport.getByRole('button',{name:/معًا من أجل ابنتنا/}).click();
+              const mailbox=familyReport.locator('#familyMailbox');
+              assert.equal(await mailbox.locator('select').count(),0);
+              await mailbox.getByRole('textbox',{name:'رسالتكِ إلى المعلمة'}).fill('رسالة اختبار من الأسرة');
+              await mailbox.getByRole('button',{name:'إرسال الرسالة',exact:true}).click();
+              await mailbox.getByText('تم إرسال رسالتك بنجاح، شكرًا لتواصلكِ واهتمامكِ',{exact:true}).waitFor();
+              await mailbox.getByText('رسالة اختبار من الأسرة',{exact:true}).waitFor();
               await familyReport.getByRole('button',{name:'تسجيل الخروج'}).click();
               await home();
               await page.locator('#familyToggle').click();
@@ -343,6 +372,16 @@ jobs:
               await named.locator('[data-heart-template]').selectOption('I believe in you. Keep shining!');
               await named.getByRole('button',{name:'إرسال الرد'}).click();
               await teacherHeart.getByText('تم الحفظ.',{exact:true}).waitFor();
+              await page.locator('#teacherBack').click();
+              const parentTile=page.locator('#teacherNav').getByRole('button',{name:/رسائل أولياء الأمور/});
+              await parentTile.getByText('💌 1 جديدة',{exact:true}).waitFor();
+              await parentTile.click();
+              const teacherMailbox=page.locator('#teacherFamilyMail');
+              const parentMessage=teacherMailbox.locator('[data-family-message]').filter({hasText:'رسالة اختبار من الأسرة'});
+              await parentMessage.locator('summary').click();
+              await parentMessage.getByRole('textbox',{name:'الرد على الأسرة'}).fill('رد تجريبي خاص للأسرة');
+              await parentMessage.getByRole('button',{name:'إرسال الرد'}).click();
+              await teacherMailbox.getByText('تم الحفظ.',{exact:true}).waitFor();
               await page.locator('#secureLogout').click();
               await page.goto('http://127.0.0.1:8765/');
               await loginForHeart();
@@ -352,6 +391,18 @@ jobs:
               await home();
               assert.deepEqual(errors,[]);
               console.log(name+' Heart to Heart checks passed');
+              await page.locator('#familyToggle').click();
+              await familyLogin.locator('[name=grade]').selectOption({label:'أول ثانوي'});
+              await familyLogin.locator('[name=class_id]').selectOption('test-class');
+              await familyLogin.locator('[name=name]').fill('اسم مختصر');
+              await familyLogin.locator('[name=pin]').fill('0042');
+              await familyLogin.getByRole('button',{name:'متابعة ابنتي'}).click();
+              await familyReport.getByRole('button',{name:/رسائل جديدة من المعلمة/}).click();
+              await mailbox.getByText('رد تجريبي خاص للأسرة',{exact:true}).waitFor();
+              await familyReport.getByRole('button',{name:'تسجيل الخروج'}).click();
+              await home();
+              assert.deepEqual(errors,[]);
+              console.log(name+' family portal and mail checks passed');
               if(name==='iPhone 13'){await context.close();continue}
               await home();
               const stars=page.locator('#publicStars');
@@ -583,7 +634,7 @@ jobs:
               await page.locator('#secureToggle').click();
               const teacherNav = page.locator('#teacherNav');
               await teacherNav.waitFor();
-              assert.equal(await teacherNav.locator('button').count(),18);
+              assert.equal(await teacherNav.locator('button').count(),19);
               for (let i=0;i<17;i++) {
                 await teacherNav.locator('button').nth(i).click();
                 await page.locator('#teacherSectionTitle').waitFor();
