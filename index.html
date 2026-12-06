@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Learning Hub</title><link rel="stylesheet" href="./assets/digital-stars.css"><link rel="stylesheet" href="./assets/heart.css"><link rel="stylesheet" href="./assets/workbook.css"><style>
+<!doctype html><html lang="ar" dir="rtl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Learning Hub</title><link rel="stylesheet" href="./assets/digital-stars.css"><link rel="stylesheet" href="./assets/heart.css"><link rel="stylesheet" href="./assets/family.css"><link rel="stylesheet" href="./assets/workbook.css"><style>
 :root{font-family:system-ui,'Segoe UI',sans-serif;color:#163e39;background:#f7f7f3}*{box-sizing:border-box}body{margin:0}header{background:linear-gradient(115deg,#104e46,#237b70 60%,#ab8a44);color:white;padding:35px 20px 55px;text-align:center}header h1{font-family:Georgia,serif;font-size:clamp(26px,5vw,43px);margin:8px}header p{opacity:.9}.wrap{max-width:1120px;margin:-30px auto 50px;padding:0 18px}.panel{background:white;border-radius:22px;box-shadow:0 12px 35px #1d3c3214;padding:22px;margin-bottom:22px}.nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.tile{cursor:pointer;border:1px solid #ffffffaa;border-radius:18px;padding:22px 16px;min-height:108px;text-align:right;color:#173a35;box-shadow:0 6px 16px #122e2610;transition:transform .15s}.tile:hover{transform:translateY(-3px)}.tile .emoji{font-size:28px;display:block;margin-bottom:8px}.tile b{font-size:16px}.tile:nth-child(6n+1){background:#dcf1e9}.tile:nth-child(6n+2){background:#e6e9ff}.tile:nth-child(6n+3){background:#dff1ff}.tile:nth-child(6n+4){background:#fce5ee}.tile:nth-child(6n+5){background:#fff0cb}.tile:nth-child(6n){background:#eae4ff}.tag{display:inline-block;background:#fff3d0;color:#755719;padding:7px 13px;border-radius:20px;font-size:13px;font-weight:700}button,input,select,textarea{font:inherit}button.action{border:0;background:#176b5e;color:white;padding:11px 17px;border-radius:12px;cursor:pointer;margin:5px 0}button.secondary{background:#eee;color:#24463d}input,select,textarea{padding:11px;border:1px solid #cbd8d4;border-radius:10px;max-width:100%;margin:5px}textarea{width:100%;min-height:85px}h2{margin:0 0 14px}h3{margin:18px 0 8px}.muted{color:#65736d}.hidden{display:none}.flex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.notice{background:#fff8df;padding:15px;border-radius:12px;border:1px solid #e7d9a8;margin:14px 0}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:11px;border-bottom:1px solid #eee;text-align:right}.scroll{overflow:auto}.quiz-option{display:block;padding:10px;background:#f4f8f7;border-radius:10px;margin:8px 0;cursor:pointer}footer{text-align:center;color:#697b74;padding:25px}@media(max-width:500px){header{padding-top:24px}.nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tile{padding:15px 11px;min-height:104px}.tile b{font-size:13px}.panel{padding:16px}.wrap{padding:0 11px}}
 .secure-field{width:min(100%,460px);display:block}.secure-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.secure-card{background:#f4f9f6;border:1px solid #deebe5;border-radius:14px;padding:16px;margin:10px 0}.secure-card h3{margin:0 0 10px}.secure-card input,.secure-card select{width:100%;margin:6px 0}.secure-card label{display:block}.error{color:#a32929}.success{color:#126345}.secure-table{overflow:auto}.secure-table table{min-width:430px}@media(max-width:500px){.secure-grid{grid-template-columns:1fr}}
 .report-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(75px,32%) 3em;gap:.5rem;align-items:center;margin:.45rem 0}
@@ -73,6 +73,7 @@ const tourDescriptions=[
 function show(i){shell(i,`<p class="notice">${tourDescriptions[i]}</p>`)}
 </script><script type="module">
 import {saveStudentSession,readStudentSession,clearStudentSession} from "./assets/student-session.js";
+import {familyHero,familyFooter,togetherSection,familyMailSection,mountFamilyMail,mountTeacherFamilyMail,familyTeacherBadge} from "./assets/family.js";
 import {mountStudentHeart,mountTeacherHeart,heartTeacherBadge} from "./assets/heart.js";
 import {mountOfficialExams} from "./assets/official-exams.js";
 import {mountPublicStars,mountTeacherStars,mountFamilyStars} from "./assets/digital-stars.js";
@@ -144,6 +145,7 @@ let teacherSection=null;
 let teacherSnapshot=null;
 let viewVersion=0;
 const heartSection=['💌','من القلب إلى القلب | Heart to Heart'];
+const familyMailRpc=({token=null,invite=null,pin=null}={})=>(p_action,p_data={})=>checked(client.rpc('hub_family_mail',{p_action,p_data,p_token:token,p_invite:invite,p_pin:pin}));
 const heartRpc=token=>(p_action,p_data={})=>checked(client.rpc('hub_heart',{p_action,p_data,p_token:token??null}));
 const examRpc=token=>(p_action,p_exam=null,p_data={})=>checked(client.rpc('hub_official_exam',{p_action,p_exam,p_data,p_token:token??null}));
 async function checked(query){const {data,error}=await query;if(error)throw error;return data}
@@ -413,9 +415,10 @@ async function renderLearningTasks(code,version){
 
 function showTeacherBoard(){
   $('secureTitle').textContent='👩‍🏫 لوحة المعلمة';
-  $('secureBody').innerHTML=`<div id="teacherNav" class="nav">${sectionTiles([...sections,heartSection])}</div>`;
+  $('secureBody').innerHTML=`<div id="teacherNav" class="nav">${sectionTiles([...sections,heartSection,familyMailSection])}</div>`;
   $('closeSecure').hidden=false;
   heartTeacherBadge($('teacherNav').querySelector(`[data-section="${sections.length}"]`),heartRpc());
+  familyTeacherBadge($('teacherNav').querySelector(`[data-section="${sections.length+1}"]`),familyMailRpc());
   $('teacherNav').onclick=e=>{
     const tile=e.target.closest('[data-section]');
     if(!tile)return;
@@ -431,7 +434,7 @@ function showTeacherBoard(){
 }
 function showTeacherSection(body){
   $('closeSecure').hidden=true;
-  $('secureBody').innerHTML=`<button type="button" class="action secondary section-back" id="teacherBack">العودة إلى لوحة الأقسام</button><h3 id="teacherSectionTitle" tabindex="-1">${(sections[teacherSection]||heartSection)[1]}</h3><p id="teacherMsg" role="status"></p>${body}`;
+  $('secureBody').innerHTML=`<button type="button" class="action secondary section-back" id="teacherBack">العودة إلى لوحة الأقسام</button><h3 id="teacherSectionTitle" tabindex="-1">${([...sections,heartSection,familyMailSection][teacherSection])[1]}</h3><p id="teacherMsg" role="status"></p>${body}`;
   $('teacherBack').onclick=()=>{
     const previous=teacherSection;
     teacherSection=null;
@@ -447,7 +450,6 @@ function fetchTeacherSnapshot(){
     rows('submissions','id,student_id,activity_id,score,submitted_at,status,attempt'),
     rows('hub_plans','id,student_id,kind,title,instructions,due_on,completed,unit_no,skill'),
     rows('honors','id,student_id,category,title,description,week_start,archived_at'),
-    rows('parent_messages','id,student_id,message,teacher_reply,created_at'),
     rows('semester_archives','id,label,archived_at')
   ]);
   teacherSnapshot={pending,expires:Date.now()+15000};
@@ -456,6 +458,12 @@ function fetchTeacherSnapshot(){
 }
 async function teacherLoad(refresh=false){
   if(teacherSection===null){showTeacherBoard();return}
+  if(teacherSection===sections.length+1){
+    showTeacherSection('<div id="teacherFamilyMail"></div>');
+    mountTeacherFamilyMail($('teacherFamilyMail'),familyMailRpc());
+    moveToPage($('teacherSectionTitle'));
+    return;
+  }
   if(teacherSection===sections.length){
     showTeacherSection('<div id="teacherHeart"></div>');
     mountTeacherHeart($('teacherHeart'),heartRpc());
@@ -464,7 +472,7 @@ async function teacherLoad(refresh=false){
   }
   const version=viewVersion;
   const data=refresh||!teacherSnapshot||teacherSnapshot.expires<=Date.now()?fetchTeacherSnapshot():teacherSnapshot.pending;
-  const [allClasses,allStudents,allActivities,allSubmissions,allPlans,allHonors,allMessages,archives]=await data;
+  const [allClasses,allStudents,allActivities,allSubmissions,allPlans,allHonors,archives]=await data;
   if(version!==viewVersion)return;
   const demoNames=new Set(['أول ثانوي - تجريبي','ثالث ثانوي - تجريبي']);
   const hiddenClasses=new Set(allClasses.filter(c=>c.archived_at&&demoNames.has(c.name)).map(c=>c.id));
@@ -480,7 +488,6 @@ async function teacherLoad(refresh=false){
   const submissions=allSubmissions.filter(s=>!hiddenStudents.has(s.student_id));
   const plans=allPlans.filter(p=>!hiddenStudents.has(p.student_id));
   const honors=allHonors.filter(h=>!hiddenStudents.has(h.student_id));
-  const inbox=allMessages.filter(m=>!hiddenStudents.has(m.student_id));
   const current=teacherSection;
   const className=id=>classes.find(x=>x.id===id)?.name||'—';
   const studentName=id=>students.find(x=>x.id===id)?.full_name||'—';
@@ -605,8 +612,7 @@ async function teacherLoad(refresh=false){
         form('issueClassFamily',select('id','الفصل',classOptions),'إصدار الدعوات الناقصة للفصل')+
         '<p class="muted">تظهر رموز الفصل وروابطه عند إصدارها. تتاح الطباعة والتنزيل من هذه الشاشة. احفظي الكشف في مكان خاص.</p><div id="familyClassInvites"></div>'+
         form('revokeFamily',select('id','الطالبة',studentOptions),'إلغاء الدعوة'))+
-        card('رسائل الأسرة',table(['الطالبة','الرسالة','الرد','التاريخ'],inbox.map(x=>[studentName(x.student_id),x.message,x.teacher_reply,reportDate(x.created_at)]))+
-          form('replyFamily',select('id','الرسالة',options(inbox,x=>studentName(x.student_id)+' — '+x.message.slice(0,60)))+fields('teacher_reply','الرد','maxlength="1000"'),'إرسال رد'));
+        '<button type="button" class="action secondary" id="openTeacherFamilyMail">فتح رسائل أولياء الأمور</button>';
       break;
     case 13: body=reportCard+archive;break;
     case 16: body='<div id="teacherMirror"></div>';break;
@@ -626,6 +632,11 @@ async function teacherLoad(refresh=false){
   const focusTitle=document.activeElement?.id==='teacherSectionTitle';
   showTeacherSection(body);
   if(current===2)mountOfficialExams($('teacherOfficialExams'),examRpc(),{teacher:true});
+  if(current===12)$('openTeacherFamilyMail').onclick=()=>{
+    teacherSection=sections.length+1;
+    viewVersion++;
+    void teacherLoad();
+  };
   if(current===14)void showPinRequests($('pinRequests'));
   if(current===7)mountTeacherStars($('teacherStars'),starRpc,refreshPublicStars);
   for(const node of $('secureBody').querySelectorAll('[data-unit-workbook]')){
@@ -961,7 +972,6 @@ async function teacherLoad(refresh=false){
     return 'صدرت '+issued.length+' دعوة.';
   },false);
   bind('revokeFamily',({id})=>checked(client.rpc('teacher_revoke_parent_pin',{p_student_id:id})).then(()=> 'أُلغيَت الدعوة'));
-  bind('replyFamily',({id,teacher_reply})=>checked(client.from('parent_messages').update({teacher_reply}).eq('id',id)));
   if($('reportFilters')){
     const classesById=new Map(classes.map(x=>[x.id,x]));
     const studentById=new Map(students.map(x=>[x.id,x]));
@@ -1291,38 +1301,44 @@ async function showPinRequests(root,resolve=null){
     if(root.isConnected)root.textContent='تعذّر تحميل طلبات استعادة الرموز.';
   }
 }
-function renderFamilyDashboard(root,data,legacy=false){
-  const restore=root.dataset.activeSection ? Number(root.dataset.activeSection) : legacy?null:2;
-  const pages=[['📝','الواجبات والأنشطة'],['🎯','الخطط العلاجية والإثرائية'],['📊','النتائج المعتمدة'],['🏆','التكريم']];
-  const messages=['✉️','مراسلة المعلمة'];
+function renderFamilyDashboard(root,data,rpc,legacy=false){
+  const pages=[['📊','المستوى الدراسي'],['📝','نتائج الاختبارات'],['📚','تقدم ابنتي في التعلم'],
+    ['🏆','الإنجازات والتميز'],['📈','التقارير التعليمية'],togetherSection];
   const resetPin=['🔑','رمز دخول الطالبة'];
-  if(legacy)pages.push(messages);
-  pages.push(sections[15]);
   if(legacy)pages.push(resetPin);
   const results=[...(data.results||[]),...(data.official_results||[])];
-  root.innerHTML=`<h3>${safe(data.student.name)}</h3><p>${safe(data.student.grade_level)} — ${safe(data.student.class_name)} — ${safe(data.student.course)}</p>`+sectionMenu(pages)+
-    sectionPanel(pages[0][1],table(['النشاط','الوحدة','المهارة','التسليم'],(data.activities||[])
-      .map(x=>[x.title,x.unit_no,x.skill,x.submitted?'سُلّم':'لم يُسلّم'])))+
-    sectionPanel(pages[1][1],table(['الخطة','المسار','الوحدة','المهارة','الإرشادات','موعد الإنجاز','الحالة'],(data.plans||[])
-      .map(x=>[x.title,labels[x.kind]||x.kind,x.unit_no,x.skill,x.instructions,x.due_on,x.completed?'مكتملة':'قيد التنفيذ'])))+
-    sectionPanel(pages[2][1],table(['النشاط','الدرجة','من','التاريخ'],results.map(x=>[x.title,x.score,x.max_score,reportDate(x.submitted_at)]))+
-      (data.workbook?.length?'<h3>الملزمة التفاعلية</h3><div id="familyWorkbooks"></div>':''))+
-    sectionPanel(pages[3][1],table(['العنوان','التاريخ'],data.honors.map(x=>[x.title,x.week_start]))+(legacy?'<div id="familyStars"></div>':''))+
-    (legacy?sectionPanel(messages[1],table(['الرسالة','الرد'],data.messages.map(x=>[x.message,x.teacher_reply]))+
-      '<form id="sendFamily"><label>رسالة <textarea name="message" required maxlength="1000"></textarea></label><button class="action">إرسال</button></form>'):'')+
-    sectionPanel(sections[15][1],'<div id="familyFluency"></div>')+
+  const activities=data.activities||[];
+  const plans=data.plans||[];
+  const scored=results.filter(x=>x.score!=null&&Number(x.max_score)>0);
+  const average=scored.length?Math.round(scored.reduce((total,x)=>total+100*Number(x.score)/Number(x.max_score),0)/scored.length)+'٪':'—';
+  const metrics=`<div class="family-stats"><div><strong>${average}</strong>متوسط النتائج المعتمدة</div>
+    <div><strong>${activities.filter(x=>x.submitted).length} / ${activities.length}</strong>الأنشطة المسلّمة</div>
+    <div><strong>${plans.filter(x=>x.completed).length} / ${plans.length}</strong>الخطط المكتملة</div></div>`;
+  root.innerHTML=familyHero(data.student)+sectionMenu(pages)+
+    sectionPanel(pages[0][1],metrics+'<h4>الواجبات والأنشطة</h4>'+
+      table(['النشاط','الوحدة','المهارة','التسليم'],activities.map(x=>[x.title,x.unit_no,x.skill,x.submitted?'سُلّم':'لم يُسلّم'])))+
+    sectionPanel(pages[1][1],table(['النشاط','الدرجة','من','التاريخ'],results.map(x=>[x.title,x.score,x.max_score,reportDate(x.submitted_at)])))+
+    sectionPanel(pages[2][1],'<h4>آفاق الطلاقة</h4><div id="familyFluency"></div>'+
+      (data.workbook?.length?'<h4>الملزمة التفاعلية</h4><div id="familyWorkbooks"></div>':''))+
+    sectionPanel(pages[3][1],table(['العنوان','التاريخ'],(data.honors||[]).map(x=>[x.title,x.week_start]))+
+      (legacy?'<div id="familyStars"></div>':''))+
+    sectionPanel(pages[4][1],metrics+'<h4>الخطط العلاجية والإثرائية</h4>'+
+      table(['الخطة','المسار','الوحدة','المهارة','الإرشادات','موعد الإنجاز','الحالة'],plans.map(x=>[
+        x.title,labels[x.kind]||x.kind,x.unit_no,x.skill,x.instructions,x.due_on,x.completed?'مكتملة':'قيد التنفيذ'])))+
+    sectionPanel(pages[5][1],'<div id="familyMailbox"></div>')+
     (legacy?sectionPanel(resetPin[1],'<p>إذا نسيت ابنتكِ رمز الدخول، يمكنكِ إصدار رمز جديد لها. سيُلغى رمزها السابق وجلساتها.</p>'+
       '<button type="button" class="action" id="familyResetStudentPin">إعادة تعيين رمز الطالبة</button><p id="familyPinResult" role="status"></p>'):'')+
-    '<button class="action secondary" id="exitFamily">تسجيل الخروج</button>';
+    familyFooter+'<button class="action secondary" id="exitFamily">تسجيل الخروج</button>';
   $('familyWorkbooks')?.append(workbookReport(data.workbook));
   $('familyFluency').append(progressView(data.fluency));
-  installSectionBoard(root,restore);
+  installSectionBoard(root);
+  mountFamilyMail($('familyMailbox'),rpc,data.student,root.querySelector('[data-section="5"]'),root.querySelector('[data-family-notify]'));
 }
 
 async function showFamilyStudentLogin(demo){
   const slot='family-session';
   const panel=document.createElement('div');
-  panel.className='secure-card';
+  panel.className='secure-card family-portal';
   panel.innerHTML='<form id="familyStudentLogin"><h3>دخول الأسرة</h3>'+
     select('grade','<span>المرحلة</span>','')+select('class_id','<span>الفصل</span>','')+
     fields('name','<span>اسم الطالبة</span>','maxlength="200" autocomplete="name"')+
@@ -1349,7 +1365,7 @@ async function showFamilyStudentLogin(demo){
   function render(token,data,notice=''){
     form.hidden=true;
     status(notice);
-    renderFamilyDashboard($('familyData'),data);
+    renderFamilyDashboard($('familyData'),data,familyMailRpc({token}));
     home.onclick=()=>void close(token);
     $('exitFamily').onclick=()=>void close(token);
   }
@@ -1410,7 +1426,7 @@ function openFamily(useInvite=false){
   $('familyHome').onclick=showHome;
   if(!invite){showFamilyStudentLogin(demo);return;}
   const panel=document.createElement('div');
-  panel.className='secure-card';
+  panel.className='secure-card family-portal';
   panel.innerHTML='<h3>دخول الأسرة</h3><p>افتحي رابط الدعوة الخاص من المعلمة وأدخلي الرمز الرباعي.</p>'+
     '<form id="familyLogin"><label>الرمز الرباعي <input name="pin" type="password" dir="ltr" inputmode="numeric" maxlength="4" pattern="[0-9٠-٩۰-۹]{4}" required autocomplete="off"></label>'+
     '<button class="action">عرض بيانات الطالبة</button></form><p id="familyStatus" role="status"></p><div id="familyData"></div>';
@@ -1422,13 +1438,13 @@ function openFamily(useInvite=false){
     const pin=form.elements.pin.value.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)%16));
     form.reset();
     $('familyData').replaceChildren();
-    await request(pin,null,form);
+    await request(pin,form);
   };
-  async function request(pin,message,source){
+  async function request(pin,source){
     const submit=source.querySelector('button');
     submit.disabled=true;
     try{
-      const data=await checked(client.rpc('hub_family',{p_invite:invite,p_pin:pin,p_message:message}));
+      const data=await checked(client.rpc('hub_family',{p_invite:invite,p_pin:pin,p_message:null}));
       if(!panel.isConnected)return;
       if(!data){
         form.hidden=false;
@@ -1437,13 +1453,12 @@ function openFamily(useInvite=false){
         info('familyStatus','تعذّر الدخول. تحققي من الدعوة والرمز أو أعيدي المحاولة لاحقًا.',true);
         return;
       }
-      info('familyStatus',message?'أُرسلت الرسالة':'');
+      info('familyStatus','');
       form.hidden=true;
       const root=$('familyData');
-      renderFamilyDashboard(root,data,true);
+      renderFamilyDashboard(root,data,familyMailRpc({invite,pin}),true);
       mountFamilyStars($('familyStars'),starRpc,invite,pin);
       $('familyHome').hidden=true;
-      $('sendFamily').onsubmit=e=>{e.preventDefault();request(pin,e.target.elements.message.value,e.target)};
       const reset=$('familyResetStudentPin');
       reset.onclick=async()=>{
         if(!confirm('هل تريدين إلغاء رمز دخول الطالبة الحالي وإصدار رمز جديد؟'))return;

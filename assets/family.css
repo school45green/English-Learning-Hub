@@ -1,0 +1,31 @@
+.family-portal{overflow:hidden;border-color:#eadbed;background:linear-gradient(125deg,#fff9f0,#f7f2ff 32%,#ebfaf7 63%,#fff1f1);background-size:220% 220%;animation:family-shimmer 22s ease-in-out infinite;color:#263e49}
+@keyframes family-shimmer{50%{background-position:100% 80%}}
+.family-welcome{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,34%);align-items:center;gap:14px;padding:clamp(14px,3.5vw,30px);border-radius:20px;border:1px solid #fff;background:#ffffffb8;box-shadow:0 8px 18px #315b6020;margin:0 0 16px}
+.family-welcome h3{color:#32495b;font-size:clamp(1.15rem,3.2vw,1.8rem);margin:0 0 8px}
+.family-welcome p{margin:5px 0;overflow-wrap:anywhere}
+.family-welcome img{width:100%;height:auto;max-width:255px;justify-self:center;filter:drop-shadow(0 6px 8px #80556724)}
+.family-welcome blockquote{margin:12px 0 0;padding:5px 10px;border-inline-start:3px solid #d5a64e;color:#5a4130;font-weight:650}
+.family-portal .tile{min-height:95px;border:1px solid #ffffffe6;box-shadow:0 6px 15px #315b6013;color:#25404a}
+.family-portal .tile:nth-child(6n+1){background:#d7f4ea}
+.family-portal .tile:nth-child(6n+2){background:#ffe5dc}
+.family-portal .tile:nth-child(6n+3){background:#d7f5f3}
+.family-portal .tile:nth-child(6n+4){background:#fff0c7}
+.family-portal .tile:nth-child(6n+5){background:#ebe2fc}
+.family-portal .tile:nth-child(6n+6){background:#fce2ee}
+.family-portal .tile .emoji{font-size:24px;margin-bottom:4px}
+.family-portal hr{border:0;border-top:1px solid #d9d8e8;margin:18px 0}
+.family-portal :is(#familyStudentLogin,#familyLogin){background:#ffffffbd;border:1px solid #fff;border-radius:16px;padding:14px}
+.family-portal #familyLogin[hidden]{display:none}
+.family-glass{min-width:0;padding:14px;margin-block:10px;border:1px solid #e2d9e9;border-radius:16px;background:#ffffffd9;box-shadow:0 4px 12px #315b6010}
+.family-glass textarea{margin:6px 0}
+.family-message{white-space:pre-wrap;overflow-wrap:anywhere}
+.family-notice{display:inline-block;padding:6px 10px;border-radius:14px;background:#f8dce9;color:#78294b;font-weight:700}
+.family-notice[hidden]{display:none}
+.family-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.family-actions label{min-width:0}
+.family-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.family-stats div{padding:12px;border-radius:12px;background:#eff9f5}
+.family-stats strong{display:block;font-size:1.25rem;color:#155a52}
+.family-signature{text-align:center;line-height:1.7;padding:12px;color:#415464}
+@media(max-width:440px){.family-welcome{grid-template-columns:minmax(0,1fr) 87px;gap:8px}.family-portal .tile{min-height:85px}}
+@media(prefers-reduced-motion:reduce){.family-portal{animation:none}}
