@@ -73,6 +73,7 @@ const client=createClient(supabaseUrl,'sb_publishable_G614pC0LC4k7-gCxR3o9QQ_97d
 const $=id=>document.getElementById(id);
 const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const info=(id,msg,err=false)=>{$(id).textContent=msg;$(id).className=err?'error':'success'};
+const reportDate = value => value ? new Intl.DateTimeFormat('ar-SA',{dateStyle:'short',timeStyle:'short'}).format(new Date(value)) : '—';
 function table(cols,rows){return '<div class="secure-table"><table><tr>'+cols.map(x=>'<th>'+safe(x)+'</th>').join('')+'</tr>'+(rows.length?rows.map(r=>'<tr>'+r.map(v=>'<td>'+safe(v)+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+cols.length+'">لا توجد بيانات</td></tr>')+'</table></div>'}
 function switchView(open){
   $('secureArea').classList.toggle('hidden',!open);
@@ -486,7 +487,6 @@ async function teacherLoad(refresh=false){
     '<div class="flex" style="gap:.5rem"><button type="button" class="action" id="exportResults">تصدير Excel</button>'+
     '<button type="button" class="action secondary" id="exportResultsCsv">تصدير CSV</button>'+
     '<button type="button" class="action secondary" id="printResults">طباعة</button></div>');
-  const reportDate = value => value ? new Intl.DateTimeFormat('ar-SA',{dateStyle:'short',timeStyle:'short'}).format(new Date(value)) : '—';
   const archive=card('أرشيف الفصل الدراسي',form('newArchive',fields('label','اسم الفصل الدراسي','maxlength="100"'),'حفظ لقطة من التقرير')+
     table(['الاسم','التاريخ'],archives.map(x=>[x.label,x.archived_at]))+
     form('getArchive',select('id','الأرشيف',options(archives,x=>x.label)),'تنزيل الأرشيف'));
