@@ -16,14 +16,14 @@ jobs:
       - name: Install testing browser
         run: |
           npm install --prefix "$RUNNER_TEMP/hub-browser" playwright@1.58.2
-          "$RUNNER_TEMP/hub-browser/node_modules/.bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/hub-browser/node_modules/.bin/playwright" install --with-deps chromium webkit
       - name: Test desktop and mobile against fictional records
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/hub-server.log" 2>&1 &
           cd "$RUNNER_TEMP/hub-browser"
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
-          import {chromium,devices} from 'playwright';
+          import {chromium,devices,webkit} from 'playwright';
 
           const mock = `
           const lesson={id:'mg1-w14-1',title:'Listening',course:'Mega Goal 1',unit:5,unit_title:'Unit 5',week:14,counts:[1,1,0,0],reflection:'مثال تأمل',action:'مثال إجراء'};
@@ -173,12 +173,14 @@ jobs:
           }`;
 
           const browser = await chromium.launch({args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+          const safari = await webkit.launch();
           try {
-            for (const [name, config] of [
-              ['desktop', {viewport:{width:1440,height:900}}],
-              ['mobile', devices['Pixel 7']]
+            for (const [name, engine, config] of [
+              ['desktop', browser, {viewport:{width:1440,height:900}}],
+              ['Android Pixel 7', browser, devices['Pixel 7']],
+              ['iPhone 13', safari, devices['iPhone 13']]
             ]) {
-              const context = await browser.newContext(config);
+              const context = await engine.newContext(config);
               const page = await context.newPage();
               const errors = [];
               page.on('pageerror', error => errors.push(error.message));
@@ -193,6 +195,47 @@ jobs:
                 assert.equal(await page.getByRole('button',{name:'العودة إلى لوحة الأقسام'}).count(),0);
                 assert.equal(await page.evaluate(()=>scrollY),0);
               };
+              await home();
+              await page.locator('#studentToggle').click();
+              const login=page.locator('#studentCodeForm');
+              await login.getByRole('button',{name:'دخول',exact:true}).waitFor();
+              const layout=await login.evaluate(form=>{
+                const rect=node=>{
+                  const {left,right,top,bottom,width,height}=node.getBoundingClientRect();
+                  return {left,right,top,bottom,width,height};
+                };
+                const rows=[...form.querySelectorAll(':scope > label:has(> span)')].map(row=>({
+                  title:row.querySelector('span').textContent,
+                  wrap:getComputedStyle(row.querySelector('span')).whiteSpace,
+                  label:rect(row.querySelector('span')),control:rect(row.querySelector('select,input'))
+                }));
+                return {
+                  rows,direction:getComputedStyle(form).direction,form:rect(form),
+                  remember:rect(form.querySelector('.student-remember')),
+                  submit:rect(form.querySelector('[type=submit]')),
+                  forgot:rect(form.querySelector('#forgotStudentPin')),
+                  overflows:document.documentElement.scrollWidth>innerWidth
+                };
+              });
+              assert.equal(layout.direction,'rtl');
+              assert.equal(layout.overflows,false);
+              assert.deepEqual(layout.rows.map(row=>row.title),['المرحلة','الفصل','اسم الطالبة','الرمز الرباعي']);
+              for(const [i,{label,control,wrap}] of layout.rows.entries()){
+                assert.equal(wrap,'nowrap');
+                assert.ok(label.left>control.right,'label must sit to the right of its own control');
+                assert.ok(label.top>=control.top&&label.bottom<=control.bottom,'label must sit in the same row');
+                assert.equal(control.height,44);
+                assert.equal(control.width,layout.rows[0].control.width);
+                if(i)assert.ok(control.top>layout.rows[i-1].control.bottom,'field rows must be separate');
+              }
+              assert.ok(layout.remember.top>layout.rows.at(-1).control.bottom);
+              assert.ok(layout.submit.top>layout.remember.bottom);
+              assert.ok(layout.forgot.top>layout.submit.bottom);
+              assert.ok(Math.abs(layout.submit.left+layout.submit.width/2-layout.form.left-layout.form.width/2)<1);
+              assert.deepEqual(errors,[]);
+              console.log(name+' student login layout passed');
+              await page.locator('#closeSecure').click();
+              if(name==='iPhone 13'){await context.close();continue}
               await home();
               const stars=page.locator('#publicStars');
               await stars.getByText('تجريبية ت.',{exact:true}).waitFor();
@@ -590,6 +633,6 @@ jobs:
               await context.close();
             }
           } finally {
-            await browser.close();
+            await Promise.all([browser.close(),safari.close()]);
           }
           JS

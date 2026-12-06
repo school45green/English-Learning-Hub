@@ -5,6 +5,16 @@
 .report-bar meter{width:100%;accent-color:var(--green,#346752)}
 .report-chart:empty{display:none}
 header.hidden+main.wrap{margin-top:16px}.section-back{margin-block-end:12px}.section-back[hidden], [data-section-panel][hidden]{display:none}
+#studentCodeForm{display:grid;gap:12px;max-inline-size:29rem;margin-inline:auto;direction:rtl;text-align:start}
+#studentCodeForm>h3,#studentCodeForm>p{margin:0}
+#studentCodeForm>label:has(>span){display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:8px;align-items:center}
+#studentCodeForm>label>span{white-space:nowrap}
+#studentCodeForm>label>span+input,#studentCodeForm>label>span+select{inline-size:100%;min-inline-size:0;block-size:44px;margin:0}
+#studentCodeForm>.student-remember{display:flex;align-items:center;gap:8px;min-block-size:44px}
+#studentCodeForm>.student-remember input{margin:0}
+#studentCodeForm>button[type=submit]{justify-self:center;inline-size:min(100%,12rem);min-block-size:44px;margin:0}
+#studentCodeForm>.student-pin-help{text-align:center}
+#studentCodeForm .student-pin-help button{min-block-size:44px;margin:0}
 </style></head><body><header><div style="font-size:34px">📖 ✨ 👑</div><h1>English Learning Hub</h1><p>الثانوية الخامسة والأربعون<br><span id="subtitle">المعلمة حكيمة المطيري</span></p><div style="margin-top:16px"><button class="action" id="secureToggle" type="button">🔐 دخول المعلمة</button> <button class="action" id="studentToggle" type="button">دخول الطالبة</button> <button class="action" id="adminToggle">🏫 دخول الإدارة</button> <button class="action" id="familyToggle">دخول الأسرة</button></div></header><main class="wrap"><section class="panel" id="homeWelcome"><h2>مرحبًا بكِ في المنصة 🌷</h2><button class="action secondary" onclick="showPublicBoard()">جولة تعريفية للزائرات</button><section class="panel star-board" id="publicStars" hidden></section></section><section class="panel hidden" id="sectionBoard"><button class="action secondary" onclick="showHome()">الواجهة الرئيسية</button><div class="flex" style="justify-content:space-between"><h2>جولة في أقسام المنصة</h2><span class="muted">17 قسمًا</span></div><div class="nav" id="nav"></div></section><section class="panel hidden" id="detail"></section><section class="panel hidden" id="secureArea"><div class="flex" style="justify-content:space-between"><button class="action secondary section-back" id="closeSecure" type="button">العودة إلى لوحة الأقسام</button><h2>🔐 البوابة المحمية</h2></div><div id="authBox"><form id="secureLogin"><label>البريد الإلكتروني <input type="email" id="secureEmail" required autocomplete="username"></label><label>كلمة المرور <input type="password" id="securePassword" required autocomplete="current-password"></label><button class="action" type="submit" id="secureSubmit">دخول المنصة</button></form><p id="secureError" role="alert"></p></div><div id="secureDashboard" class="hidden"><div class="flex" style="justify-content:space-between"><h3 id="secureTitle">لوحتي</h3><button class="action secondary" id="secureLogout">تسجيل الخروج</button></div><div id="secureBody"></div></div></section></main><footer>English Learning Hub • Hakimah Almutairi</footer><script>
 const sections=[['▦','نظرة عامة'],['👩‍🎓','الطالبات والفصول'],['📝','تدريبات تفاعلية'],['📚','مكتبة الوحدات'],['🎯','مسار التمكّن'],['🌟','آفاق الإثراء'],['🏆','رواق التميّز'],['💬','بصمات التفاعل الرقمي'],['🎨','معرض إبداعات الطالبات'],['👑','ملكات الكتابة'],['📓','رائدات كتاب النشاط'],['🎓','متفوقات الاختبارات'],['👨‍👩‍👧','بوابة الأسرة'],['🗄️','سجل الفصل الدراسي'],['🛡️','صلاحيات الدخول'],['🌟','آفاق الطلاقة | Fluency Horizons'],['🪞','التأمل الذاتي | مرآة التعلم']];const el=document.getElementById('detail');document.getElementById('nav').innerHTML=sections.map((s,i)=>`<button class="tile" onclick="show(${i})"><span class="emoji">${s[0]}</span><b>${s[1]}</b></button>`).join('');function moveToPage(focus){
   if(focus)focus.focus({preventScroll:true});
@@ -1415,13 +1425,13 @@ async function showStudentLogin(){
  const form=document.createElement('form');
  form.id='studentCodeForm';
  form.innerHTML='<h3>دخول الطالبة</h3>'+
-   select('grade','المرحلة','')+select('class_id','الفصل','')+
-   fields('name','اسم الطالبة الأول واسم العائلة أو الاسم الكامل','maxlength="200" autocomplete="name"')+
-   fields('pin','الرمز الرباعي','type="password" dir="ltr" inputmode="numeric" maxlength="4" pattern="[0-9٠-٩۰-۹]{4}" autocomplete="off"')+
-   '<label><input type="checkbox" name="remember" aria-describedby="rememberStudentHint"> تذكرني على هذا الجهاز</label>'+
+   select('grade','<span>المرحلة</span>','')+select('class_id','<span>الفصل</span>','')+
+   fields('name','<span>اسم الطالبة</span>','maxlength="200" autocomplete="name" placeholder="الاسم الأول واسم العائلة أو الاسم الكامل"')+
+   fields('pin','<span>الرمز الرباعي</span>','type="password" dir="ltr" inputmode="numeric" maxlength="4" pattern="[0-9٠-٩۰-۹]{4}" autocomplete="off"')+
+   '<label class="student-remember"><input type="checkbox" name="remember" aria-describedby="rememberStudentHint"> تذكرني على هذا الجهاز</label>'+
    '<p class="muted" id="rememberStudentHint">استخدمي هذا الخيار على جهازكِ الشخصي فقط. تبقى الجلسة صالحة حتى سبعة أيام.</p>'+
    '<button type="submit" class="action">دخول</button>'+
-   '<p><button type="button" class="action secondary" id="forgotStudentPin" aria-expanded="false" aria-controls="pinRecovery">نسيت رمز الدخول؟</button></p>'+
+   '<p class="student-pin-help"><button type="button" class="action secondary" id="forgotStudentPin" aria-expanded="false" aria-controls="pinRecovery">نسيت رمز الدخول؟</button></p>'+
    '<div id="pinRecovery" hidden><p>اطلبي من ولي أمركِ فتح دعوة الأسرة الخاصة. بعد دخول بوابة الأسرة، اختاري «رمز دخول الطالبة» لإصدار رمز جديد.</p>'+
    '<p>إذا تعذّر دخول الأسرة، اختاري مرحلتكِ وفصلكِ واكتبي اسمكِ في النموذج أعلاه ثم أرسلي طلبًا للمعلمة.</p>'+
    '<button type="button" class="action secondary" id="requestStudentPin">إرسال طلب للمعلمة</button></div>';
