@@ -512,7 +512,7 @@ jobs:
                 }
                 await family.locator('[data-section-back]').click();
               }
-              await family.getByRole('button',{name:'رمز دخول الطالبة',exact:true}).click();
+              await family.getByRole('button',{name:/رمز دخول الطالبة$/}).click();
               page.once('dialog',dialog=>dialog.accept());
               await family.getByRole('button',{name:'إعادة تعيين رمز الطالبة'}).click();
               await family.getByText('0081',{exact:true}).waitFor();
