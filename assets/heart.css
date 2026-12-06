@@ -1,0 +1,27 @@
+.heart-welcome,.heart-hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid #e9d7e9;border-radius:24px;background:linear-gradient(135deg,#fff0f5,#f3eaff 50%,#e7f8ef);color:#452f51;padding:clamp(18px,4vw,34px);margin-bottom:18px}
+.heart-welcome p,.heart-hero p{margin:.4rem 0}
+.heart-welcome h3,.heart-hero h3{margin:0 0 .65rem}
+.heart-welcome blockquote,.heart-hero blockquote{margin:14px 0;font-weight:700;max-inline-size:45ch}
+.heart-welcome small,.heart-hero small{color:#674461}
+.heart-hero,.heart-welcome{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+#secureBody:has(>[data-section-board][hidden])>.heart-welcome{display:none}
+.heart-scene{position:relative;inline-size:clamp(66px,19vw,128px);block-size:100px;perspective:450px;user-select:none}
+.heart-mascot{position:absolute;inset:28px 8px auto 8px;height:55px;border-radius:12px;background:linear-gradient(145deg,#fff7fd,#f9a9c7);border:1px solid #eda7ca;box-shadow:0 8px 0 #bd6f9e,0 18px 26px #88447933;transform:rotate(-12deg) rotateY(-20deg);animation:heart-float 6s ease-in-out infinite}
+.heart-mascot::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#fb85b4,#fbd6ea);clip-path:polygon(0 0,100% 0,50% 58%);border-radius:inherit}
+.heart-mascot::after{content:"• ‿ •";position:absolute;bottom:2px;inset-inline:0;text-align:center;color:#663150;font:bold 1rem system-ui}
+.heart-star,.heart-float{position:absolute;color:#9a497c;text-shadow:1px 3px 0 #d99ac0,0 5px 9px #8c4b7055;animation:heart-float 5s ease-in-out infinite}
+.heart-star{inset:0 auto auto 4px;color:#97712b;text-shadow:1px 2px 0 #e7c474;font-size:1.7rem}
+.heart-float{inset:1px 7px auto auto;font-size:2.5rem;animation-delay:-2s}
+@keyframes heart-float{50%{translate:0 -8px;rotate:4deg}}
+.heart-glass{padding:16px;margin:12px 0;border:1px solid #e8d8ec;border-radius:18px;background:linear-gradient(145deg,#fffafd,#f5f2fc);box-shadow:0 6px 20px #5b426414}
+.heart-grid,.heart-actions,.heart-filters{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.heart-grid label{display:flex;align-items:center;gap:5px;background:#faf0fa;border:1px solid #ead8ea;border-radius:12px;padding:7px;color:#452f51;cursor:pointer}
+.heart-grid label:has(:checked){border-color:#996480;background:#f6dfef}
+.heart-glass textarea{margin:6px 0}
+.heart-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.heart-glass details summary{cursor:pointer;overflow-wrap:anywhere}
+.heart-badge{display:inline-block;background:#f9dbe9;border-radius:14px;color:#75274b;padding:4px 10px;font-weight:700}
+.heart-badge[hidden]{display:none}
+.heart-celebrate{color:#7d3561;font-weight:700;animation:heart-float 3s ease-in-out 2}
+@media(max-width:450px){.heart-hero,.heart-welcome{gap:6px}.heart-glass{padding:12px}.heart-scene{block-size:78px}.heart-mascot{top:23px;height:38px}}
+@media(prefers-reduced-motion:reduce){.heart-mascot,.heart-star,.heart-float,.heart-celebrate{animation:none}}
