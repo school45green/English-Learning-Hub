@@ -107,12 +107,32 @@ jobs:
                 if(name==='hub_leadership_report')return args.p_key==='test-only'?{data:{classes:[],plans:[],results:[],honors:[]}}:{error:{message:'Forbidden'}};
                 if (name === 'hub_family') return {data:{student:{name:'طالبة تجريبية'},activities:[],plans:[],results:[],honors:[],messages:[],workbook:wbReport}};
                 if (name === 'hub_login_classes') return {data:[{id:'test-class',name:'فصل وهمي',grade_level:'أول ثانوي'}]};
+                if (name === 'hub_request_student_pin') {
+                  const blocked=sessionStorage.getItem('mock-pin-request');
+                  sessionStorage.setItem('mock-pin-request','true');
+                  return {data:!blocked};
+                }
+                if (name === 'hub_teacher_pin_requests') {
+                  if(args.p_resolve)sessionStorage.removeItem('mock-pin-request');
+                  return {data:sessionStorage.getItem('mock-pin-request')?[{id:'request',typed_name:'آمنة التجربة',class_name:'فصل وهمي',submitted_at:'2026-12-06T06:00:00Z'}]:[]};
+                }
+                if (name === 'hub_family_reset_student_pin') return {data:args.p_invite==='a'.repeat(48)&&args.p_pin==='1234'?'0081':null};
+                if (name === 'hub_student_remember') {
+                  if(args.p_enable)sessionStorage.setItem('mock-remember','true');
+                  return {data:args.p_enable?true:sessionStorage.getItem('mock-remember')?{
+                    student:{name:'طالبة تجريبية'},activities:[],results:[]
+                  }:null};
+                }
                 if (name === 'hub_student_sign_in' && args.p_class === 'test-class' && args.p_pin === '0042') return {data:{
                   token:'fictional-token',
                   dashboard:{student:{name:'طالبة تجريبية'},activities:[{id:'test',title:'Practice quiz',questions:[{id:'q1',prompt:'Choose an answer',choices:['True','False']}],attempts_used:0,max_attempts:1}],results:[]}
                 }};
                 if (name === 'hub_student_learning') return {data:{plans:[],honors:[]}};
                 if (name === 'hub_save_activity_draft') return {data:1};
+                if (name === 'hub_student_session' && args.p_logout) {
+                  sessionStorage.removeItem('mock-remember');
+                  return {data:null};
+                }
                 if (name === 'hub_student_session' && args.p_activity) return {data:{score:1,max_score:1}};
                 if (name === 'hub_student_session') return {data:{student:{name:'طالبة تجريبية'},activities:[],results:[{title:'Practice quiz',score:1,max_score:1}]}};
                 return {data:null};
@@ -197,7 +217,7 @@ jobs:
               await page.locator('#sectionBoard > button').click();
               const form = page.locator('#studentCodeForm');
               const student = page.locator('#secureBody');
-              const signIn = async (typedName, pin) => {
+              const signIn = async (typedName, pin, remember=false) => {
                 if (await page.locator('#secureDashboard').isVisible()) {
                   await page.locator('#secureLogout').click();
                 }
@@ -206,10 +226,28 @@ jobs:
                 await form.locator('[name=class_id]').selectOption('test-class');
                 await form.locator('[name=name]').fill(typedName);
                 await form.locator('[name=pin]').fill(pin);
-                await form.locator('button').click();
+                await form.getByRole('checkbox',{name:/تذكرني/}).setChecked(remember);
+                await form.getByRole('button',{name:'دخول',exact:true}).click();
               };
               await signIn('آمنة التجربة', '0043');
               await page.locator('#secureError').getByText(/تحققي من المرحلة والفصل والرمز/).waitFor();
+              assert.equal(await page.locator('#secureDashboard').isVisible(),false);
+              await form.getByRole('button',{name:'نسيت رمز الدخول؟'}).click();
+              await form.getByText(/فتح دعوة الأسرة الخاصة/).waitFor();
+              await form.getByRole('button',{name:'إرسال طلب للمعلمة'}).click();
+              await page.getByText(/وصل طلب الاستعادة/).waitFor();
+              await form.getByRole('button',{name:'إرسال طلب للمعلمة'}).click();
+              await page.getByText(/تعذّر إرسال الطلب الآن/).waitFor();
+              await signIn('آمنة التجربة','٠٠٤٢',true);
+              await student.getByRole('heading',{name:'مرحبًا طالبة تجريبية'}).waitFor();
+              await page.reload();
+              await page.locator('#studentToggle').click();
+              await student.getByRole('heading',{name:'مرحبًا طالبة تجريبية'}).waitFor();
+              await page.locator('#secureLogout').click();
+              await home();
+              await page.reload();
+              await page.locator('#studentToggle').click();
+              await form.getByRole('button',{name:'دخول',exact:true}).waitFor();
               assert.equal(await page.locator('#secureDashboard').isVisible(),false);
               for (const typedName of ['آمنة التجربة', 'آمنة بنت خالد التجربة', 'امنه   التجربه']) {
                 await signIn(typedName, '٠٠٤٢');
@@ -399,6 +437,10 @@ jobs:
                   await page.locator('#manageLeadership button').click();
                   await page.locator('#copyLead').waitFor();
                   assert.equal(await page.locator('#leadKey').inputValue(),link);
+                  const requests=page.locator('#pinRequests');
+                  await requests.getByText('آمنة التجربة',{exact:true}).waitFor();
+                  await requests.getByRole('button',{name:'تمت المعالجة'}).click();
+                  await requests.getByText('لا توجد بيانات',{exact:true}).waitFor();
                 }
                 if(i===1){
                   const rows=page.locator('#rosterList tr td:first-child');
@@ -470,6 +512,10 @@ jobs:
                 }
                 await family.locator('[data-section-back]').click();
               }
+              await family.getByRole('button',{name:/رمز دخول الطالبة$/}).click();
+              page.once('dialog',dialog=>dialog.accept());
+              await family.getByRole('button',{name:'إعادة تعيين رمز الطالبة'}).click();
+              await family.getByText('0081',{exact:true}).waitFor();
               await page.locator('#exitFamily').click();
               await home();
               assert.deepEqual(errors, []);

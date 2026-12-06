@@ -61,6 +61,7 @@ const tourDescriptions=[
 ];
 function show(i){shell(i,`<p class="notice">${tourDescriptions[i]}</p>`)}
 </script><script type="module">
+import {saveStudentSession,readStudentSession,clearStudentSession} from "./assets/student-session.js";
 import {mountPublicStars,mountTeacherStars,mountFamilyStars} from "./assets/digital-stars.js";
 import {workbookLink,workbookReport} from "./assets/workbook.js";
 import {mountMirror} from "./assets/learning-mirror.js?v=20261205-class";
@@ -72,6 +73,7 @@ const client=createClient(supabaseUrl,'sb_publishable_G614pC0LC4k7-gCxR3o9QQ_97d
 const $=id=>document.getElementById(id);
 const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const info=(id,msg,err=false)=>{$(id).textContent=msg;$(id).className=err?'error':'success'};
+const reportDate = value => value ? new Intl.DateTimeFormat('ar-SA',{dateStyle:'short',timeStyle:'short'}).format(new Date(value)) : '—';
 function table(cols,rows){return '<div class="secure-table"><table><tr>'+cols.map(x=>'<th>'+safe(x)+'</th>').join('')+'</tr>'+(rows.length?rows.map(r=>'<tr>'+r.map(v=>'<td>'+safe(v)+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+cols.length+'">لا توجد بيانات</td></tr>')+'</table></div>'}
 function switchView(open){
   $('secureArea').classList.toggle('hidden',!open);
@@ -485,7 +487,6 @@ async function teacherLoad(refresh=false){
     '<div class="flex" style="gap:.5rem"><button type="button" class="action" id="exportResults">تصدير Excel</button>'+
     '<button type="button" class="action secondary" id="exportResultsCsv">تصدير CSV</button>'+
     '<button type="button" class="action secondary" id="printResults">طباعة</button></div>');
-  const reportDate = value => value ? new Intl.DateTimeFormat('ar-SA',{dateStyle:'short',timeStyle:'short'}).format(new Date(value)) : '—';
   const archive=card('أرشيف الفصل الدراسي',form('newArchive',fields('label','اسم الفصل الدراسي','maxlength="100"'),'حفظ لقطة من التقرير')+
     table(['الاسم','التاريخ'],archives.map(x=>[x.label,x.archived_at]))+
     form('getArchive',select('id','الأرشيف',options(archives,x=>x.label)),'تنزيل الأرشيف'));
@@ -594,12 +595,14 @@ async function teacherLoad(refresh=false){
       form('issueStudentCode',select('id','الطالبة',activeOptions),'إصدار أو إعادة تعيين رمز')+
       '<p class="muted">تظهر الرموز عند إصدارها. سلّمي كل طالبة رمزها على انفراد. تنتهي صلاحية الرمز بعد 90 يومًا. إصدار رمز للفصل يشمل الطالبات اللاتي ليس لديهن رمز ساري.</p><div id="studentInvite"></div>'+
       form('revokeStudentCode',select('id','الطالبة',studentOptions),'إلغاء الرمز'))+
+      card('طلبات استعادة رمز الطالبة','<div id="pinRequests"></div>')+
       card('ربط حساب طالبة',form('linkStudent',select('id','الطالبة',activeOptions)+fields('email','بريد حساب مؤكد في Supabase','type="email"'),'ربط الحساب'))+
         card('الصلاحيات',table(['الدور','الوصول'],[['المعلمة','الإدارة والتقارير'],['الطالبة','الأنشطة والنتائج والخطط والتكريم الخاص بها'],['الأسرة','النتائج المعتمدة والتكريم والرسائل الخاصة بطالبة واحدة'],['الإدارة','الاطلاع على التقارير والنتائج والخطط والإنجازات'],['الزائرات','العرض التجريبي']]));
       break;
   }
   const focusTitle=document.activeElement?.id==='teacherSectionTitle';
   showTeacherSection(body);
+  if(current===14)void showPinRequests($('pinRequests'));
   if(current===7)mountTeacherStars($('teacherStars'),starRpc,refreshPublicStars);
   for(const node of $('secureBody').querySelectorAll('[data-unit-workbook]')){
     node.append(workbookLink(books.find(b=>b.id===node.dataset.unitWorkbook),workbookTeacher));
@@ -1239,6 +1242,27 @@ function readFamilyInvite(){
   return true;
 }
 readFamilyInvite();
+async function showPinRequests(root,resolve=null){
+  root.textContent='جارٍ تحميل طلبات الاستعادة…';
+  try{
+    const requests=await checked(client.rpc('hub_teacher_pin_requests',{p_resolve:resolve}));
+    if(!root.isConnected)return;
+    root.innerHTML='<p>الأسماء كما كتبتها الطالبات. تحققي من هوية الطالبة قبل إعادة إصدار رمزها وتسليمه لها على انفراد.</p>'+
+      table(['الاسم المكتوب','الفصل','وقت الطلب','المعالجة'],requests.map(row=>[
+        row.typed_name,row.class_name,reportDate(row.submitted_at),''
+      ]));
+    root.querySelectorAll('tr:has(td:nth-child(4))').forEach((row,i)=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='action secondary';
+      button.textContent='تمت المعالجة';
+      button.onclick=()=>void showPinRequests(root,requests[i].id);
+      row.lastElementChild.append(button);
+    });
+  }catch{
+    if(root.isConnected)root.textContent='تعذّر تحميل طلبات استعادة الرموز.';
+  }
+}
 function openFamily(){
   switchView(true);
   $('secureArea').classList.add('hidden');
@@ -1282,7 +1306,7 @@ function openFamily(){
       form.hidden=true;
       const root=$('familyData');
       const restore=root.dataset.activeSection ? Number(root.dataset.activeSection) : null;
-      const pages=[['📝','الواجبات والأنشطة'],['🎯','الخطط العلاجية والإثرائية'],['📊','النتائج المعتمدة'],['🏆','التكريم'],['✉️','مراسلة المعلمة'],sections[15]];
+      const pages=[['📝','الواجبات والأنشطة'],['🎯','الخطط العلاجية والإثرائية'],['📊','النتائج المعتمدة'],['🏆','التكريم'],['✉️','مراسلة المعلمة'],sections[15],['🔑','رمز دخول الطالبة']];
       root.innerHTML=`<h3>${safe(data.student.name)}</h3><p>${safe(data.student.grade_level)} — ${safe(data.student.class_name)} — ${safe(data.student.course)}</p>`+sectionMenu(pages)+
         sectionPanel(pages[0][1],table(['النشاط','الوحدة','المهارة','التسليم'],(data.activities||[])
           .map(x=>[x.title,x.unit_no,x.skill,x.submitted?'سُلّم':'لم يُسلّم'])))+
@@ -1295,6 +1319,8 @@ function openFamily(){
         sectionPanel(pages[4][1],table(['الرسالة','الرد'],data.messages.map(x=>[x.message,x.teacher_reply]))+
           '<form id="sendFamily"><label>رسالة <textarea name="message" required maxlength="1000"></textarea></label><button class="action">إرسال</button></form>')+
         sectionPanel(pages[5][1],'<div id="familyFluency"></div>')+
+        sectionPanel(pages[6][1],'<p>إذا نسيت ابنتكِ رمز الدخول، يمكنكِ إصدار رمز جديد لها. سيُلغى رمزها السابق وجلساتها.</p>'+
+          '<button type="button" class="action" id="familyResetStudentPin">إعادة تعيين رمز الطالبة</button><p id="familyPinResult" role="status"></p>')+
         '<button class="action secondary" id="exitFamily">تسجيل الخروج</button>';
       $('familyWorkbooks')?.append(workbookReport(data.workbook));
       $('familyFluency').append(progressView(data.fluency));
@@ -1302,6 +1328,25 @@ function openFamily(){
       $('familyHome').hidden=true;
       installSectionBoard(root,restore);
       $('sendFamily').onsubmit=e=>{e.preventDefault();request(pin,e.target.elements.message.value,e.target)};
+      const reset=$('familyResetStudentPin');
+      reset.onclick=async()=>{
+        if(!confirm('هل تريدين إلغاء رمز دخول الطالبة الحالي وإصدار رمز جديد؟'))return;
+        reset.disabled=true;
+        try{
+          const issued=await checked(client.rpc('hub_family_reset_student_pin',{p_invite:familyInvite,p_pin:pin}));
+          if(!reset.isConnected)return;
+          if(!issued){
+            info('familyPinResult','تعذّرت إعادة التعيين. تحققي من بيانات الدعوة أو أعيدي المحاولة بعد انتهاء مهلة الاستعادة.',true);
+            return;
+          }
+          const code=document.createElement('strong');
+          code.dir='ltr';
+          code.textContent=issued;
+          $('familyPinResult').replaceChildren('رمز الطالبة الجديد: ',code,' · شاركيه معها على انفراد.');
+        }catch{
+          if(reset.isConnected)info('familyPinResult','تعذّرت إعادة تعيين الرمز. أعيدي المحاولة لاحقًا.',true);
+        }finally{if(reset.isConnected)reset.disabled=false}
+      };
       $('exitFamily').onclick=showHome;
     }catch(e){
       if(panel.isConnected)info('familyStatus','تعذّر إكمال الطلب. أعيدي المحاولة لاحقًا.',true);
@@ -1336,7 +1381,11 @@ function leaveCodeSession(){
  delete $('secureBody').dataset.activeSection;
  $('secureDashboard').classList.add('hidden');
  $('authBox').classList.remove('hidden');
- if(token)void client.rpc('hub_student_session',{p_token:token,p_logout:true}).then(()=>{});
+ if(token)return Promise.allSettled([
+   clearStudentSession(),
+   checked(client.rpc('hub_student_session',{p_token:token,p_logout:true}))
+ ]);
+ return Promise.resolve([]);
 }
 function showEmailLogin(){
  teacherSection=null;
@@ -1365,13 +1414,62 @@ async function showStudentLogin(){
    select('grade','المرحلة','')+select('class_id','الفصل','')+
    fields('name','اسم الطالبة الأول واسم العائلة أو الاسم الكامل','maxlength="200" autocomplete="name"')+
    fields('pin','الرمز الرباعي','type="password" dir="ltr" inputmode="numeric" maxlength="4" pattern="[0-9٠-٩۰-۹]{4}" autocomplete="off"')+
-   button('دخول');
+   '<label><input type="checkbox" name="remember" aria-describedby="rememberStudentHint"> تذكرني على هذا الجهاز</label>'+
+   '<p class="muted" id="rememberStudentHint">استخدمي هذا الخيار على جهازكِ الشخصي فقط. تبقى الجلسة صالحة حتى سبعة أيام.</p>'+
+   '<button type="submit" class="action">دخول</button>'+
+   '<p><button type="button" class="action secondary" id="forgotStudentPin" aria-expanded="false" aria-controls="pinRecovery">نسيت رمز الدخول؟</button></p>'+
+   '<div id="pinRecovery" hidden><p>اطلبي من ولي أمركِ فتح دعوة الأسرة الخاصة. بعد دخول بوابة الأسرة، اختاري «رمز دخول الطالبة» لإصدار رمز جديد.</p>'+
+   '<p>إذا تعذّر دخول الأسرة، اختاري مرحلتكِ وفصلكِ واكتبي اسمكِ في النموذج أعلاه ثم أرسلي طلبًا للمعلمة.</p>'+
+   '<button type="button" class="action secondary" id="requestStudentPin">إرسال طلب للمعلمة</button></div>';
  $('authBox').prepend(form);
- $('secureLogout').onclick=()=>{leaveCodeSession();showHome()};
+ $('secureLogout').onclick=async()=>{
+   const cleanup=leaveCodeSession();
+   $('secureArea').classList.add('hidden');
+   const logoutVersion=viewVersion;
+   const results=await cleanup;
+   if(logoutVersion!==viewVersion)return;
+   showHome();
+   if(results.some(result=>result.status==='rejected')){
+     $('homeWelcome').append(Object.assign(document.createElement('p'),{
+       textContent:'تعذّر تأكيد إنهاء الجلسة المحفوظة. أغلقي المتصفح وأعيدي المحاولة عند عودة الاتصال.'
+     }));
+   }
+ };
  $('closeSecure').onclick=()=>{leaveCodeSession();switchView(false)};
- const submit=form.querySelector('button');
+ const submit=form.querySelector('[type=submit]');
+ const recoveryButton=$('requestStudentPin');
  submit.disabled=true;
+ recoveryButton.disabled=true;
  info('secureError','');
+ $('forgotStudentPin').onclick=e=>{
+   const recovery=$('pinRecovery');
+   recovery.hidden=!recovery.hidden;
+   e.currentTarget.setAttribute('aria-expanded',String(!recovery.hidden));
+ };
+ async function openStudent(token,dashboard,message=''){
+   codeSession=token;
+   await studentLoad({token},dashboard);
+   if(version!==viewVersion)return;
+   $('authBox').classList.add('hidden');
+   $('secureDashboard').classList.remove('hidden');
+   info('secureError',message);
+ }
+ let savedToken;
+ try{savedToken=await readStudentSession()}
+ catch{void clearStudentSession().catch(()=>{})}
+ if(version!==viewVersion)return;
+ if(savedToken){
+   try{
+     const dashboard=await checked(client.rpc('hub_student_remember',{p_token:savedToken}));
+     if(version!==viewVersion)return;
+     if(dashboard){await openStudent(savedToken,dashboard);return}
+     await clearStudentSession();
+     info('secureError','انتهت الجلسة المحفوظة. أدخلي رمزكِ لتسجيل الدخول من جديد.');
+   }catch{
+     if(version!==viewVersion)return;
+     info('secureError','تعذّر فتح الجلسة المحفوظة. حاولي مجددًا أو أدخلي رمزكِ.',true);
+   }
+ }
  let classes;
  try{classes=await checked(client.rpc('hub_login_classes'))}
  catch{if(version===viewVersion)info('secureError','تعذّر تحميل الفصول. أعيدي فتح بوابة الطالبات.',true);return}
@@ -1384,6 +1482,21 @@ async function showStudentLogin(){
     for(const c of classes.filter(c=>c.grade_level===grade.value))classField.add(new Option(c.name,c.id));
  };
  submit.disabled=false;
+ recoveryButton.disabled=false;
+ recoveryButton.onclick=async()=>{
+   if(!grade.reportValidity()||!classField.reportValidity()||!form.elements.name.reportValidity())return;
+   recoveryButton.disabled=true;
+   try{
+     const accepted=await checked(client.rpc('hub_request_student_pin',{
+       p_class:classField.value,p_name:form.elements.name.value
+     }));
+     if(version===viewVersion)info('secureError',accepted?
+       'وصل طلب الاستعادة إلى لوحة المعلمة. تواصلي معها على انفراد لاستلام الرمز بعد التحقق.':
+       'تعذّر إرسال الطلب الآن. تحققي من بيانات النموذج أو أعيدي المحاولة لاحقًا.',!accepted);
+   }catch{
+     if(version===viewVersion)info('secureError','تعذّر إرسال الطلب. أعيدي المحاولة لاحقًا.',true);
+   }finally{recoveryButton.disabled=false}
+ };
  form.onsubmit=async e=>{
     e.preventDefault();
     const data=new FormData(form);
@@ -1398,11 +1511,22 @@ async function showStudentLogin(){
       }
       if(!result)throw new Error('تعذّر الدخول. تحققي من المرحلة والفصل والرمز، أو أعيدي المحاولة لاحقًا.');
       codeSession=result.token;
-      await studentLoad({token:result.token},result.dashboard);
+      let rememberFailed=false;
+      try{
+        await clearStudentSession();
+        if(data.has('remember')){
+          const enabled=await checked(client.rpc('hub_student_remember',{p_token:result.token,p_enable:true}));
+          if(!enabled)throw new Error('Remember session unavailable');
+          if(version===viewVersion)await saveStudentSession(result.token);
+        }
+      }catch{rememberFailed=data.has('remember')}
       if(version!==viewVersion)return;
-      $('authBox').classList.add('hidden');
-      $('secureDashboard').classList.remove('hidden');
-      info('secureError','');
+      await openStudent(result.token,result.dashboard);
+      if(rememberFailed&&version===viewVersion){
+        const notice=document.createElement('p');
+        notice.textContent='تم الدخول، وتعذّر حفظ الجلسة على هذا الجهاز.';
+        $('secureBody').prepend(notice);
+      }
     }catch(error){if(version===viewVersion)info('secureError',error.message,true)}
     finally{submit.disabled=false}
  };
