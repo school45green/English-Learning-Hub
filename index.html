@@ -5,16 +5,17 @@
 .report-bar meter{width:100%;accent-color:var(--green,#346752)}
 .report-chart:empty{display:none}
 header.hidden+main.wrap{margin-top:16px}.section-back{margin-block-end:12px}.section-back[hidden], [data-section-panel][hidden]{display:none}
-#studentCodeForm{display:grid;gap:12px;max-inline-size:29rem;margin-inline:auto;direction:rtl;text-align:start}
-#studentCodeForm>h3,#studentCodeForm>p{margin:0}
-#studentCodeForm>label:has(>span){display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:8px;align-items:center}
-#studentCodeForm>label>span{white-space:nowrap}
-#studentCodeForm>label>span+input,#studentCodeForm>label>span+select{inline-size:100%;min-inline-size:0;block-size:44px;margin:0}
-#studentCodeForm>.student-remember{display:flex;align-items:center;gap:8px;min-block-size:44px}
-#studentCodeForm>.student-remember input{margin:0}
-#studentCodeForm>button[type=submit]{justify-self:center;inline-size:min(100%,12rem);min-block-size:44px;margin:0}
+:is(#studentCodeForm,#familyStudentLogin){display:grid;gap:12px;max-inline-size:29rem;margin-inline:auto;direction:rtl;text-align:start}
+:is(#studentCodeForm,#familyStudentLogin)>h3,:is(#studentCodeForm,#familyStudentLogin)>p{margin:0}
+:is(#studentCodeForm,#familyStudentLogin)>label:has(>span){display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:8px;align-items:center}
+:is(#studentCodeForm,#familyStudentLogin)>label>span{white-space:nowrap}
+:is(#studentCodeForm,#familyStudentLogin)>label>span+input,:is(#studentCodeForm,#familyStudentLogin)>label>span+select{inline-size:100%;min-inline-size:0;block-size:44px;margin:0}
+:is(#studentCodeForm,#familyStudentLogin)>.student-remember{display:flex;align-items:center;gap:8px;min-block-size:44px}
+:is(#studentCodeForm,#familyStudentLogin)>.student-remember input{inline-size:auto;margin:0}
+:is(#studentCodeForm,#familyStudentLogin)>button[type=submit]{justify-self:center;inline-size:min(100%,12rem);min-block-size:44px;margin:0}
 #studentCodeForm>.student-pin-help{text-align:center}
 #studentCodeForm .student-pin-help button{min-block-size:44px;margin:0}
+#familyStudentLogin[hidden]{display:none}
 </style></head><body><header><div style="font-size:34px">📖 ✨ 👑</div><h1>English Learning Hub</h1><p>الثانوية الخامسة والأربعون<br><span id="subtitle">المعلمة حكيمة المطيري</span></p><div style="margin-top:16px"><button class="action" id="secureToggle" type="button">🔐 دخول المعلمة</button> <button class="action" id="studentToggle" type="button">دخول الطالبة</button> <button class="action" id="adminToggle">🏫 دخول الإدارة</button> <button class="action" id="familyToggle">دخول الأسرة</button></div></header><main class="wrap"><section class="panel" id="homeWelcome"><h2>مرحبًا بكِ في المنصة 🌷</h2><button class="action secondary" onclick="showPublicBoard()">جولة تعريفية للزائرات</button><section class="panel star-board" id="publicStars" hidden></section></section><section class="panel hidden" id="sectionBoard"><button class="action secondary" onclick="showHome()">الواجهة الرئيسية</button><div class="flex" style="justify-content:space-between"><h2>جولة في أقسام المنصة</h2><span class="muted">17 قسمًا</span></div><div class="nav" id="nav"></div></section><section class="panel hidden" id="detail"></section><section class="panel hidden" id="secureArea"><div class="flex" style="justify-content:space-between"><button class="action secondary section-back" id="closeSecure" type="button">العودة إلى لوحة الأقسام</button><h2>🔐 البوابة المحمية</h2></div><div id="authBox"><form id="secureLogin"><label>البريد الإلكتروني <input type="email" id="secureEmail" required autocomplete="username"></label><label>كلمة المرور <input type="password" id="securePassword" required autocomplete="current-password"></label><button class="action" type="submit" id="secureSubmit">دخول المنصة</button></form><p id="secureError" role="alert"></p></div><div id="secureDashboard" class="hidden"><div class="flex" style="justify-content:space-between"><h3 id="secureTitle">لوحتي</h3><button class="action secondary" id="secureLogout">تسجيل الخروج</button></div><div id="secureBody"></div></div></section></main><footer>English Learning Hub • Hakimah Almutairi</footer><script>
 const sections=[['▦','نظرة عامة'],['👩‍🎓','الطالبات والفصول'],['📝','تدريبات تفاعلية'],['📚','مكتبة الوحدات'],['🎯','مسار التمكّن'],['🌟','آفاق الإثراء'],['🏆','رواق التميّز'],['💬','بصمات التفاعل الرقمي'],['🎨','معرض إبداعات الطالبات'],['👑','ملكات الكتابة'],['📓','رائدات كتاب النشاط'],['🎓','متفوقات الاختبارات'],['👨‍👩‍👧','بوابة الأسرة'],['🗄️','سجل الفصل الدراسي'],['🛡️','صلاحيات الدخول'],['🌟','آفاق الطلاقة | Fluency Horizons'],['🪞','التأمل الذاتي | مرآة التعلم']];const el=document.getElementById('detail');document.getElementById('nav').innerHTML=sections.map((s,i)=>`<button class="tile" onclick="show(${i})"><span class="emoji">${s[0]}</span><b>${s[1]}</b></button>`).join('');function moveToPage(focus){
   if(focus)focus.focus({preventScroll:true});
@@ -1277,13 +1278,124 @@ async function showPinRequests(root,resolve=null){
     if(root.isConnected)root.textContent='تعذّر تحميل طلبات استعادة الرموز.';
   }
 }
-function openFamily(){
+function renderFamilyDashboard(root,data,legacy=false){
+  const restore=root.dataset.activeSection ? Number(root.dataset.activeSection) : legacy?null:2;
+  const pages=[['📝','الواجبات والأنشطة'],['🎯','الخطط العلاجية والإثرائية'],['📊','النتائج المعتمدة'],['🏆','التكريم']];
+  const messages=['✉️','مراسلة المعلمة'];
+  const resetPin=['🔑','رمز دخول الطالبة'];
+  if(legacy)pages.push(messages);
+  pages.push(sections[15]);
+  if(legacy)pages.push(resetPin);
+  const results=[...(data.results||[]),...(data.official_results||[])];
+  root.innerHTML=`<h3>${safe(data.student.name)}</h3><p>${safe(data.student.grade_level)} — ${safe(data.student.class_name)} — ${safe(data.student.course)}</p>`+sectionMenu(pages)+
+    sectionPanel(pages[0][1],table(['النشاط','الوحدة','المهارة','التسليم'],(data.activities||[])
+      .map(x=>[x.title,x.unit_no,x.skill,x.submitted?'سُلّم':'لم يُسلّم'])))+
+    sectionPanel(pages[1][1],table(['الخطة','المسار','الوحدة','المهارة','الإرشادات','موعد الإنجاز','الحالة'],(data.plans||[])
+      .map(x=>[x.title,labels[x.kind]||x.kind,x.unit_no,x.skill,x.instructions,x.due_on,x.completed?'مكتملة':'قيد التنفيذ'])))+
+    sectionPanel(pages[2][1],table(['النشاط','الدرجة','من','التاريخ'],results.map(x=>[x.title,x.score,x.max_score,reportDate(x.submitted_at)]))+
+      (data.workbook?.length?'<h3>الملزمة التفاعلية</h3><div id="familyWorkbooks"></div>':''))+
+    sectionPanel(pages[3][1],table(['العنوان','التاريخ'],data.honors.map(x=>[x.title,x.week_start]))+(legacy?'<div id="familyStars"></div>':''))+
+    (legacy?sectionPanel(messages[1],table(['الرسالة','الرد'],data.messages.map(x=>[x.message,x.teacher_reply]))+
+      '<form id="sendFamily"><label>رسالة <textarea name="message" required maxlength="1000"></textarea></label><button class="action">إرسال</button></form>'):'')+
+    sectionPanel(sections[15][1],'<div id="familyFluency"></div>')+
+    (legacy?sectionPanel(resetPin[1],'<p>إذا نسيت ابنتكِ رمز الدخول، يمكنكِ إصدار رمز جديد لها. سيُلغى رمزها السابق وجلساتها.</p>'+
+      '<button type="button" class="action" id="familyResetStudentPin">إعادة تعيين رمز الطالبة</button><p id="familyPinResult" role="status"></p>'):'')+
+    '<button class="action secondary" id="exitFamily">تسجيل الخروج</button>';
+  $('familyWorkbooks')?.append(workbookReport(data.workbook));
+  $('familyFluency').append(progressView(data.fluency));
+  installSectionBoard(root,restore);
+}
+
+async function showFamilyStudentLogin(demo){
+  const slot='family-session';
+  const panel=document.createElement('div');
+  panel.className='secure-card';
+  panel.innerHTML='<form id="familyStudentLogin"><h3>دخول الأسرة</h3>'+
+    select('grade','<span>المرحلة</span>','')+select('class_id','<span>الفصل</span>','')+
+    fields('name','<span>اسم الطالبة</span>','maxlength="200" autocomplete="name"')+
+    fields('pin','<span>الرمز الرباعي</span>','type="password" dir="ltr" inputmode="numeric" maxlength="4" pattern="[0-9٠-٩۰-۹]{4}" autocomplete="off"')+
+    '<label class="student-remember"><input type="checkbox" name="remember" aria-describedby="familyRememberHint"> تذكرني على هذا الجهاز</label>'+
+    '<p class="muted" id="familyRememberHint">استخدمي هذا الخيار على جهازكِ الشخصي فقط.</p>'+
+    '<button type="submit" class="action" disabled>متابعة ابنتي</button></form>'+
+    '<p id="familyStatus" role="status"></p><div id="familyData"></div>';
+  demo.append(panel);
+  const home=$('familyHome');
+  moveToPage(home);
+  const form=$('familyStudentLogin');
+  const submit=form.querySelector('button');
+  const status=(message,error=false)=>{if(panel.isConnected)info('familyStatus',message,error)};
+  const session=(token,logout=false)=>checked(client.rpc('hub_family_student_session',{p_token:token,p_logout:logout}));
+  async function close(token){
+    if(panel.isConnected){
+      panel.replaceChildren();
+      home.disabled=true;
+    }
+    await Promise.allSettled([clearStudentSession(slot),session(token,true)]);
+    if(panel.isConnected)showHome();
+  }
+  function render(token,data,notice=''){
+    form.hidden=true;
+    status(notice);
+    renderFamilyDashboard($('familyData'),data);
+    home.onclick=()=>void close(token);
+    $('exitFamily').onclick=()=>void close(token);
+  }
+  try{
+    const saved=await readStudentSession(slot);
+    if(!panel.isConnected)return;
+    if(saved){
+      const data=await session(saved);
+      if(!panel.isConnected)return;
+      if(data){render(saved,data);return;}
+      await clearStudentSession(slot);
+    }
+  }catch{if(panel.isConnected)status('يمكنكِ تسجيل الدخول بالرمز الرباعي.');}
+  if(!panel.isConnected)return;
+  let classes;
+  try{classes=await checked(client.rpc('hub_login_classes'))}
+  catch{status('تعذّر تحميل الفصول. أعيدي فتح بوابة الأسرة.',true);return}
+  if(!panel.isConnected)return;
+  const grade=form.elements.grade;
+  const classField=form.elements.class_id;
+  for(const level of new Set(classes.map(c=>c.grade_level)))grade.add(new Option(level,level));
+  grade.onchange=()=>{
+    classField.length=1;
+    for(const c of classes.filter(c=>c.grade_level===grade.value))classField.add(new Option(c.name,c.id));
+  };
+  submit.disabled=false;
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    submit.disabled=true;
+    const pin=form.elements.pin.value.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)%16));
+    const remember=form.elements.remember.checked;
+    form.elements.pin.value='';
+    try{
+      const app=await checked(client.rpc('hub_family_student_sign_in',{
+        p_class:classField.value,p_name:form.elements.name.value,p_pin:pin,p_remember:remember
+      }));
+      if(!app){status('تعذّر الدخول. تحققي من الفصل والرمز أو أعيدي المحاولة لاحقًا.',true);return;}
+      if(!panel.isConnected){void session(app.token,true).catch(()=>{});return;}
+      let notice='';
+      try{
+        await clearStudentSession(slot);
+        if(remember&&panel.isConnected)await saveStudentSession(app.token,slot);
+      }catch{if(remember)notice='تم الدخول، وتعذّر حفظ الجلسة على هذا الجهاز.';}
+      if(panel.isConnected)render(app.token,app.data,notice);
+      else void session(app.token,true).catch(()=>{});
+    }catch{status('تعذّر الدخول. أعيدي المحاولة لاحقًا.',true);}
+    finally{submit.disabled=false}
+  };
+}
+
+function openFamily(useInvite=false){
+  const invite=useInvite?familyInvite: null;
   switchView(true);
   $('secureArea').classList.add('hidden');
   const demo=$('detail');
   demo.classList.remove('hidden');
   demo.innerHTML='<button class="action secondary" id="familyHome">الواجهة الرئيسية</button>';
   $('familyHome').onclick=showHome;
+  if(!invite){showFamilyStudentLogin(demo);return;}
   const panel=document.createElement('div');
   panel.className='secure-card';
   panel.innerHTML='<h3>دخول الأسرة</h3><p>افتحي رابط الدعوة الخاص من المعلمة وأدخلي الرمز الرباعي.</p>'+
@@ -1291,10 +1403,6 @@ function openFamily(){
     '<button class="action">عرض بيانات الطالبة</button></form><p id="familyStatus" role="status"></p><div id="familyData"></div>';
   demo.append(panel);
   moveToPage($('familyHome'));
-  if(!familyInvite){
-    $('familyLogin').hidden=true;
-    return;
-  }
   const form=$('familyLogin');
   form.onsubmit=async e=>{
     e.preventDefault();
@@ -1307,7 +1415,7 @@ function openFamily(){
     const submit=source.querySelector('button');
     submit.disabled=true;
     try{
-      const data=await checked(client.rpc('hub_family',{p_invite:familyInvite,p_pin:pin,p_message:message}));
+      const data=await checked(client.rpc('hub_family',{p_invite:invite,p_pin:pin,p_message:message}));
       if(!panel.isConnected)return;
       if(!data){
         form.hidden=false;
@@ -1319,35 +1427,16 @@ function openFamily(){
       info('familyStatus',message?'أُرسلت الرسالة':'');
       form.hidden=true;
       const root=$('familyData');
-      const restore=root.dataset.activeSection ? Number(root.dataset.activeSection) : null;
-      const pages=[['📝','الواجبات والأنشطة'],['🎯','الخطط العلاجية والإثرائية'],['📊','النتائج المعتمدة'],['🏆','التكريم'],['✉️','مراسلة المعلمة'],sections[15],['🔑','رمز دخول الطالبة']];
-      root.innerHTML=`<h3>${safe(data.student.name)}</h3><p>${safe(data.student.grade_level)} — ${safe(data.student.class_name)} — ${safe(data.student.course)}</p>`+sectionMenu(pages)+
-        sectionPanel(pages[0][1],table(['النشاط','الوحدة','المهارة','التسليم'],(data.activities||[])
-          .map(x=>[x.title,x.unit_no,x.skill,x.submitted?'سُلّم':'لم يُسلّم'])))+
-        sectionPanel(pages[1][1],table(['الخطة','المسار','الوحدة','المهارة','الإرشادات','موعد الإنجاز','الحالة'],(data.plans||[])
-          .map(x=>[x.title,labels[x.kind]||x.kind,x.unit_no,x.skill,x.instructions,x.due_on,x.completed?'مكتملة':'قيد التنفيذ'])))+
-        sectionPanel(pages[2][1],table(['النشاط','الدرجة','من','التاريخ'],data.results.map(x=>[
-          x.title,x.score,x.max_score,new Intl.DateTimeFormat('ar-SA',{dateStyle:'short',timeStyle:'short'}).format(new Date(x.submitted_at))
-        ]))+(data.workbook?.length?'<h3>الملزمة التفاعلية</h3><div id="familyWorkbooks"></div>':''))+
-        sectionPanel(pages[3][1],table(['العنوان','التاريخ'],data.honors.map(x=>[x.title,x.week_start]))+'<div id="familyStars"></div>')+
-        sectionPanel(pages[4][1],table(['الرسالة','الرد'],data.messages.map(x=>[x.message,x.teacher_reply]))+
-          '<form id="sendFamily"><label>رسالة <textarea name="message" required maxlength="1000"></textarea></label><button class="action">إرسال</button></form>')+
-        sectionPanel(pages[5][1],'<div id="familyFluency"></div>')+
-        sectionPanel(pages[6][1],'<p>إذا نسيت ابنتكِ رمز الدخول، يمكنكِ إصدار رمز جديد لها. سيُلغى رمزها السابق وجلساتها.</p>'+
-          '<button type="button" class="action" id="familyResetStudentPin">إعادة تعيين رمز الطالبة</button><p id="familyPinResult" role="status"></p>')+
-        '<button class="action secondary" id="exitFamily">تسجيل الخروج</button>';
-      $('familyWorkbooks')?.append(workbookReport(data.workbook));
-      $('familyFluency').append(progressView(data.fluency));
-      mountFamilyStars($('familyStars'),starRpc,familyInvite,pin);
+      renderFamilyDashboard(root,data,true);
+      mountFamilyStars($('familyStars'),starRpc,invite,pin);
       $('familyHome').hidden=true;
-      installSectionBoard(root,restore);
       $('sendFamily').onsubmit=e=>{e.preventDefault();request(pin,e.target.elements.message.value,e.target)};
       const reset=$('familyResetStudentPin');
       reset.onclick=async()=>{
         if(!confirm('هل تريدين إلغاء رمز دخول الطالبة الحالي وإصدار رمز جديد؟'))return;
         reset.disabled=true;
         try{
-          const issued=await checked(client.rpc('hub_family_reset_student_pin',{p_invite:familyInvite,p_pin:pin}));
+          const issued=await checked(client.rpc('hub_family_reset_student_pin',{p_invite:invite,p_pin:pin}));
           if(!reset.isConnected)return;
           if(!issued){
             info('familyPinResult','تعذّرت إعادة التعيين. تحققي من بيانات الدعوة أو أعيدي المحاولة بعد انتهاء مهلة الاستعادة.',true);
@@ -1367,12 +1456,12 @@ function openFamily(){
     }finally{submit.disabled=false}
   }
 }
-$('familyToggle').onclick=openFamily;
-if(familyInvite)openFamily();
+$('familyToggle').onclick=()=>openFamily();
+if(familyInvite)openFamily(true);
 window.addEventListener('hashchange',()=>{
   if(!readFamilyInvite())return;
   switchView(false);
-  openFamily();
+  openFamily(true);
 });
 
 const defaultLogout=$('secureLogout').onclick;
