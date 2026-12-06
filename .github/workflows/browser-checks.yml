@@ -30,6 +30,11 @@ jobs:
           const wbLessons=['Key Vocabulary','Listen & Discuss','Grammar','Conversation & Listening','Reading','Form, Meaning & Function','Final Challenge'].map((title,i)=>({id:'test-'+i,title,position:i+1,icon:'🛍️',published:true}));
           const sample=[{type:'image',image:'sneakers',prompt:'Match the picture',choices:['sneakers','car'],correct:'sneakers'},{type:'correction',prompt:'Choose the correction',choices:['She can go','She can goes'],correct:'She can go'}];
           const wbReport=[{full_name:'طالبة تجريبية',class_name:'Class B',title:'Reading',attempts:1,completed:1,best:50,scores:[50],unit:5,published:true}];
+          const examQuestions=Array.from({length:15},(_,i)=>({id:'q'+i,part:i<5?'Vocabulary':'Grammar',
+            unit:i<7?2:3,prompt:'Exam question '+(i+1),choices:['Alpha','Beta','Gamma','Delta'],points:1,correct:'Alpha'}));
+          const examBase={id:'test-exam',title:'English Test – Units 2 & 3',course:'Mega Goal 3',units:'Units 2 and 3',duration_minutes:20,max_score:15};
+          let examSettings={...examBase,revision:1,published:false,locked:false,classes:['Class A','Class B'],questions:examQuestions};
+          let examAttempt=null;
           export function createClient() {
             return {
               auth: {
@@ -107,6 +112,33 @@ jobs:
                 if(name==='hub_leadership_report')return args.p_key==='test-only'?{data:{classes:[],plans:[],results:[],honors:[]}}:{error:{message:'Forbidden'}};
                 if (name === 'hub_family') return {data:{student:{name:'طالبة تجريبية'},activities:[],plans:[],results:[],honors:[],messages:[],workbook:wbReport}};
                 if (name === 'hub_login_classes') return {data:[{id:'test-class',name:'فصل وهمي',grade_level:'أول ثانوي'}]};
+                if (name === 'hub_official_exam') {
+                  const op=args.p_action;
+                  const student=Boolean(args.p_token);
+                  if(op==='list')return {data:[student?{...examBase,published:true}:examSettings]};
+                  if(op==='teacher')return {data:{...examSettings,report:{
+                    roster:[{id:'pupil',full_name:'طالبة اختبار',class_name:'Class A',status:'submitted',attempt:1,score:10,history:[]}],
+                    stats:{average:10,high:10,low:10,pass_pct:100},analysis:[{prompt:'Exam question 1',correct_count:1,blank:0,choices:[{choice:'Alpha',count:1}]}]
+                  }}};
+                  if(op==='save'){examSettings={...examSettings,...args.p_data};return {data:true};}
+                  if(op==='reopen')return {data:true};
+                  const now=Date.now();
+                  if(op==='start'&&!examAttempt)examAttempt={
+                    attempt_id:'exam-attempt',attempt:1,deadline:new Date(now+6000).toISOString(),answers:{},revision:0,
+                    questions:examQuestions.map(({correct,...question})=>question)
+                  };
+                  if(op==='save_answers'){
+                    examAttempt.answers=args.p_data.answers;
+                    examAttempt.revision++;
+                  }
+                  if(examAttempt&&now>=Date.parse(examAttempt.deadline)){
+                    examAttempt.submitted_at=examAttempt.deadline;
+                    examAttempt.timed_out=true;
+                    examAttempt.questions=null;
+                  }
+                  return {data:{server_now:new Date(now).toISOString(),duration_minutes:20,max_score:15,
+                    can_start:!examAttempt,...examAttempt}};
+                }
                 if (name === 'hub_request_student_pin') {
                   const blocked=sessionStorage.getItem('mock-pin-request');
                   sessionStorage.setItem('mock-pin-request','true');
@@ -366,6 +398,16 @@ jobs:
               await student.locator('[data-section-back]').click();
               await student.getByRole('button',{name:/أنشطتي/}).click();
               assert.equal(await student.locator('[data-section-board]').isVisible(),false);
+              const exam=student.locator('#studentOfficialExams');
+              await exam.getByRole('button',{name:'فتح الاختبار',exact:true}).click();
+              await exam.getByRole('button',{name:'بدء الاختبار',exact:true}).click();
+              await exam.getByRole('timer').waitFor();
+              assert.equal(await exam.getByRole('radio').count(),60);
+              assert.equal(await exam.getByText(/Correct answer:/).count(),0);
+              await exam.getByRole('radio',{name:'Beta',exact:true}).first().check();
+              await exam.getByText('حُفظت الإجابات.',{exact:true}).waitFor();
+              await exam.getByText(/سُلّم الاختبار تلقائيًا/).waitFor();
+              assert.equal(await exam.getByText('نموذج الإجابة',{exact:true}).count(),0);
               await page.getByText('Choose an answer').waitFor();
               await page.getByRole('radio',{name:'True'}).check();
               await page.getByText('حُفظت إجاباتك تلقائيًا.').waitFor();
@@ -451,6 +493,31 @@ jobs:
                   assert.deepEqual(await rows.allTextContents(),['هند']);
                 }
                 if(i===2){
+                  const official=page.locator('#teacherOfficialExams');
+                  await official.getByRole('button',{name:'إدارة الاختبار'}).click();
+                  await official.getByText(/مسودة · 15 درجة/).waitFor();
+                  await official.getByText('معاينة الاختبار',{exact:true}).click();
+                  await official.getByText(/Exam question 15/).waitFor();
+                  await official.getByText('تعديل الأسئلة والدرجات',{exact:true}).click();
+                  await official.locator('[name=duration]').fill('21');
+                  await official.getByRole('button',{name:'حفظ المسودة'}).click();
+                  await official.getByText('تم الحفظ.',{exact:true}).waitFor();
+                  assert.equal(await official.locator('[name=duration]').inputValue(),'21');
+                  await official.getByText('تحليل كل سؤال',{exact:true}).click();
+                  await official.getByRole('columnheader',{name:'توزيع الخيارات'}).waitFor();
+                  const examDownload=page.waitForEvent('download');
+                  await official.getByRole('button',{name:'تصدير Excel'}).click();
+                  assert.match((await examDownload).suggestedFilename(),/\.xlsx$/);
+                  await page.evaluate(()=>{
+                    const append=document.body.append;
+                    document.body.append=function(...nodes){
+                      const iframe=nodes.find(node=>node instanceof HTMLIFrameElement&&node.title==='معاينة الطباعة');
+                      if(iframe)window.examPrint=iframe.srcdoc;
+                      else append.apply(this,nodes);
+                    };
+                  });
+                  await official.getByRole('button',{name:'طباعة النتائج'}).click();
+                  assert.match(await page.evaluate(()=>window.examPrint),/Units 2 &amp; 3/);
                   const actions=page.locator('#quizList');
                   await page.locator('#qState').selectOption('منشور');
                   assert.equal(await actions.locator('article').count(),0);
