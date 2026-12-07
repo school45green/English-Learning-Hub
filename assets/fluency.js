@@ -1,3 +1,4 @@
+import {byStudentName,groupOptions} from './teacher-tables.js';
 import {downloadWorkbook,printPrivateTable} from './spreadsheet.js';
 
 const names={listening:'🎧 Listening – الاستماع',speaking:'🎙️ Speaking – التحدث',reading:'📖 Reading – القراءة',writing:'✍️ Writing – الكتابة'};
@@ -6,19 +7,32 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const button=(label,action)=>`<button type="button" class="action secondary" data-act="${action}">${label}</button>`;
 const opts=entries=>entries.map(([v,k])=>`<option value="${esc(v)}">${esc(k)}</option>`).join('');
 const objective=k=>['reading','listening'].includes(k);
-function progressView(rows=[]){
+function progressView(rows=[],{teacher=false,classes=[]}={}){
   const root=document.createElement('div');
-  const people=[...new Map(rows.map(r=>[r.student_key||r.class_name+' '+r.full_name,r])).entries()];
-  root.innerHTML='<h3>تقدم المهارات الأربع</h3>'+(people.length>1?`<label>الطالبة <select>${opts(people.map(([id,r],i)=>[i,r.full_name+' — '+r.class_name]))}</select></label>`:'')+'<div data-charts></div>'+button('طباعة / حفظ PDF','print')+button('Excel','export');
+  const identify=r=>r.student_key||r.class_name+' '+r.full_name;
+  const people=[...new Map(rows.map(r=>[identify(r),r])).entries()].sort((a,b)=>byStudentName(a[1].full_name,b[1].full_name));
+  const groupNames=[...new Set([...classes.map(c=>c.name),...rows.map(r=>r.class_name)])].filter(Boolean);
+  root.innerHTML='<h3>تقدم المهارات الأربع</h3>'+
+    (teacher?'<label>الشعبة <select data-fluency-group>'+groupOptions(groupNames.map(name=>({id:name,name})))+'</select></label>':'')+
+    (teacher||people.length>1?'<label>الطالبة <select data-fluency-pupil></select></label>':'')+
+    '<div data-charts></div>'+button('طباعة / حفظ PDF','print')+button('Excel','export');
+  const group=root.querySelector('[data-fluency-group]'),picker=root.querySelector('[data-fluency-pupil]');
+  function choosePupils(){
+    if(!picker)return;
+    const groupPeople=people.filter(([,r])=>!group?.value||r.class_name===group.value);
+    picker.innerHTML=(teacher?'<option value="">جميع الطالبات</option>':'')+
+      opts(groupPeople.map(([id,r])=>[id,r.full_name+' — '+r.class_name]));
+  }
   let sheet;
   function render(){
-    const who=people[Number(root.querySelector('select')?.value||0)]?.[0];
-    const scoped=rows.filter(r=>(r.student_key||r.class_name+' '+r.full_name)===who);
+    const who=picker?.value||(!teacher?people[0]?.[0]:'');
+    const scoped=rows.filter(r=>(!group?.value||r.class_name===group.value)&&(!who||identify(r)===who))
+      .sort((a,b)=>byStudentName(a.full_name,b.full_name));
     const pct=r=>r.total?Math.round(r.completed*100/r.total):0;
     sheet=[['الطالبة','الفصل','المهارة','الإنجاز ٪','المكتمل','المتبقي','متوسط الدرجة'],...scoped.map(r=>[r.full_name,r.class_name,names[r.skill],pct(r),r.completed,r.total-r.completed,r.average??'—']),[],['المهارة','تاريخ المحاولة','متوسط الدرجة اليومي'],...scoped.flatMap(r=>(r.trend||[]).map(([d,v])=>[names[r.skill],d,v]))];
-    root.querySelector('[data-charts]').innerHTML=scoped.map(r=>`<article class="secure-card"><h3>${names[r.skill]}</h3><p>مكتمل ${r.completed} من ${r.total} · المتبقي ${r.total-r.completed} · متوسط الدرجة ${r.average??'—'}</p><label>نسبة الإنجاز ${pct(r)}٪ <progress value="${r.completed}" max="${r.total||1}"></progress></label>${(r.trend||[]).map(([d,v])=>`<p>${esc(d)} <meter min="0" max="100" value="${v}"></meter> ${v}٪</p>`).join('')}</article>`).join('')||'<p>لا توجد بيانات متاحة.</p>';
+    root.querySelector('[data-charts]').innerHTML=scoped.map(r=>`<article class="secure-card"><h3>${teacher?esc(r.full_name)+' · ':''}${names[r.skill]}</h3><p>مكتمل ${r.completed} من ${r.total} · المتبقي ${r.total-r.completed} · متوسط الدرجة ${r.average??'—'}</p><label>نسبة الإنجاز ${pct(r)}٪ <progress value="${r.completed}" max="${r.total||1}"></progress></label>${(r.trend||[]).map(([d,v])=>`<p>${esc(d)} <meter min="0" max="100" value="${v}"></meter> ${v}٪</p>`).join('')}</article>`).join('')||'<p>لا توجد بيانات متاحة.</p>';
   }
-  root.onchange=render;render();
+  root.onchange=e=>{if(e.target===group)choosePupils();render()};choosePupils();render();
   root.querySelector('[data-act=print]').onclick=()=>printPrivateTable('آفاق الطلاقة — تقرير المهارات',sheet);
   root.querySelector('[data-act=export]').onclick=()=>downloadWorkbook('Fluency-Horizons.xlsx','تقدم المهارات',sheet);
   return root;
@@ -111,7 +125,7 @@ function mountFluency(root,{rpc,teacher=false,classes=[],students=[],readFile}){
       const action=b.dataset.act;
       if(action==='back'){await list();return}
       if(action==='new'){editor();return}
-      if(action==='progress'){const seq=++version;out.replaceChildren();const rows=await rpc('progress',{});if(seq===version)out.replaceChildren(progressView(rows));return}
+      if(action==='progress'){const seq=++version;out.replaceChildren();const rows=await rpc('progress',{});if(seq===version)out.replaceChildren(progressView(rows,{teacher,classes}));return}
       if(action?.startsWith('media-')){
         const file=await rpc('file',{id:action.slice(6)});if(!b.isConnected)return;
         const blob=new Blob([Uint8Array.from(atob(file.body),c=>c.charCodeAt(0))],{type:file.mime});

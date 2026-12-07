@@ -1,4 +1,5 @@
 import {downloadWorkbook, printPrivateTable} from './spreadsheet.js';
+import {byStudentName,groupLabel,groupOptions,matchesStudent,tableMarkup as table} from './teacher-tables.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -9,7 +10,7 @@ const date=value=>value?new Intl.DateTimeFormat('ar-SA',{
 }).format(new Date(value)):'—';
 const localTime=value=>value?new Date(new Date(value).getTime()+3*3600000).toISOString().slice(0,16):'';
 const asRiyadh=value=>value?new Date(value+':00+03:00').toISOString():null;
-const stateLabel={not_started:'لم تبدأ',started:'بدأت',submitted:'سلّمت'};
+const stateLabel={not_started:'لم تبدأ',started:'قيد الحل',submitted:'تم التسليم'};
 const examOpen=exam=>exam.published&&!exam.released&&!exam.manually_closed&&
   Date.now()>=Date.parse(exam.opens_at)&&(!exam.closes_at||Date.now()<Date.parse(exam.closes_at));
 const status=exam=>!exam.published?'مسودة':exam.released?'مغلق · النموذج متاح':
@@ -31,10 +32,6 @@ function setupTiming(form){
   update();
   return ()=>timing.value==='timed'?Number(duration.value):null;
 }
-const table=(headers,rows)=>`<div class="secure-table"><table><thead><tr>${headers.map(h=>`<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${
-  rows.map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')
-}</tbody></table></div>`;
-
 function questionList(questions,answers={},review=false){
   return questions.map((q,i)=>`<fieldset lang="en" dir="ltr">
     <legend>${i+1}. ${esc(q.prompt)} <small>(${esc(q.points)} pt)</small></legend>
@@ -45,7 +42,7 @@ function questionList(questions,answers={},review=false){
   </fieldset>`).join('');
 }
 
-export function mountOfficialExams(root,rpc,{teacher=false}={}){
+export function mountOfficialExams(root,rpc,{teacher=false,classes=[]}={}){
   let generation=0;
   let timer;
   let exam;
@@ -127,13 +124,14 @@ export function mountOfficialExams(root,rpc,{teacher=false}={}){
       exam=data;
       const {report,questions}=data;
       const headers=['الطالبة','الفصل','الحالة','المحاولة','وقت البدء','وقت التسليم','الدرجة','المحاولات السابقة'];
-      const rows=report.roster.map(p=>[p.full_name,p.class_name,stateLabel[p.status],p.attempt||'—',
+      const groups=[...new Set([...classes.map(c=>c.name),...report.roster.map(p=>p.class_name)])]
+        .filter(Boolean).map(name=>({id:name,name}));
+      const row=p=>[p.full_name,p.class_name,stateLabel[p.status],p.attempt||'—',
         date(p.started_at),date(p.submitted_at),p.score??'—',
-        p.history.map(h=>h.attempt+': '+(h.score??'—')).join(' · ')]);
+        p.history.map(h=>h.attempt+': '+(h.score??'—')).join(' · ')];
       const analysisHeaders=['السؤال','الإجابات الصحيحة','بلا إجابة','توزيع الخيارات'];
       const analysisRows=report.analysis.map(q=>[q.prompt,q.correct_count,q.blank,
         q.choices.map(c=>c.choice+': '+c.count).join(' · ')]);
-      const stats=report.stats;
       render(`${action('العودة إلى الاختبارات','back')} ${action('تحديث النتائج','reload')}
         <h4 dir="ltr">${esc(data.title)}</h4><p dir="ltr">${esc(data.units)}</p>
         <p>${status(data)} · ${esc(data.max_score)} درجة · ${esc(data.classes.join('، '))}</p>
@@ -161,11 +159,12 @@ export function mountOfficialExams(root,rpc,{teacher=false}={}){
         ${data.published&&!data.released&&data.duration_minutes==null?
           action(examOpen(data)?'إغلاق الاختبار الآن':'فتح الاختبار الآن','toggle'):''}
         <h4>متابعة الطالبات</h4>
-        <p>لم تبدأ: ${report.roster.filter(x=>x.status==='not_started').length} · بدأت: ${report.roster.filter(x=>x.status==='started').length} · سلّمت: ${report.roster.filter(x=>x.status==='submitted').length}</p>
-        <p>المتوسط: ${stats.average??'—'} · الأعلى: ${stats.high??'—'} · الأقل: ${stats.low??'—'} · النجاح (50٪ فأكثر): ${stats.pass_pct==null?'—':stats.pass_pct+'٪'}</p>
+        <div class="table-filters"><label>الشعبة <select data-exam-group>${groupOptions(groups)}</select></label>
+        <label>بحث باسم الطالبة <input type="search" data-exam-search></label></div>
+        <div data-exam-stats aria-live="polite"></div>
         ${action('تصدير Excel','excel')} ${action('طباعة النتائج','print')}
-        ${table(headers,rows)}
-        <details><summary>تحليل كل سؤال</summary>${table(analysisHeaders,analysisRows)}</details>
+        <div data-exam-roster></div>
+        <details><summary>تحليل كل سؤال</summary><p>يشمل هذا التحليل جميع الشعب.</p>${table(analysisHeaders,analysisRows)}</details>
         ${data.published&&!data.released?`<form data-exam-reopen>
           <h4>إعادة فتح الاختبار لطالبة</h4>
           <label>الطالبة <select name="student" required><option value="">اختاري طالبة</option>${
@@ -177,9 +176,42 @@ export function mountOfficialExams(root,rpc,{teacher=false}={}){
         ${data.published&&!data.released?action('إتاحة نموذج الإجابة بعد الإغلاق','release'):''}`);
       find('back').onclick=showList;
       find('reload').onclick=edit;
-      const output=[headers,...rows,[],analysisHeaders,...analysisRows];
-      find('excel').onclick=()=>downloadWorkbook('English-Test-Units-2-and-3.xlsx',data.title,output);
-      find('print').onclick=()=>printPrivateTable(data.title,output);
+      const group=root.querySelector('[data-exam-group]');
+      const search=root.querySelector('[data-exam-search]');
+      let output,exportTitle;
+      function drawRoster(){
+        const scope=report.roster.filter(p=>!group.value||p.class_name===group.value);
+        const rows=scope.filter(p=>matchesStudent(p.full_name,search.value))
+          .sort((a,b)=>byStudentName(a.full_name,b.full_name)).map(row);
+        const submitted=scope.filter(p=>p.status==='submitted').length;
+        const scores=scope.flatMap(p=>{
+          const value=[...p.history].reverse().find(h=>h.submitted_at&&h.score!=null)?.score??p.score;
+          return value==null?[]:[Number(value)];
+        });
+        const avg=scores.length?(scores.reduce((sum,n)=>sum+n,0)/scores.length).toFixed(2):'—';
+        const statsRows=[
+          ['إجمالي الطالبات',scope.length],
+          ['لم تبدأ',scope.filter(p=>p.status==='not_started').length],
+          ['قيد الحل',scope.filter(p=>p.status==='started').length],
+          ['تم التسليم',submitted],
+          ['متوسط الدرجات',avg==='—'?avg:avg+' / '+data.max_score],
+          ['نسبة الإنجاز',scope.length?Math.round(100*submitted/scope.length)+'٪':'—'],
+          ['أعلى درجة',scores.length?Math.max(...scores):'—'],
+          ['أقل درجة',scores.length?Math.min(...scores):'—'],
+          ['النجاح (50٪ فأكثر)',scores.length?Math.round(100*scores.filter(n=>n*2>=data.max_score).length/scores.length)+'٪':'—']
+        ];
+        exportTitle=data.title+' — '+(group.value?groupLabel(group.value):'جميع الشعب');
+        root.querySelector('[data-exam-stats]').innerHTML='<dl class="exam-class-stats">'+statsRows.map(([label,value])=>
+          `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')+'</dl>';
+        root.querySelector('[data-exam-roster]').innerHTML=table(headers,rows);
+        output=[headers,...rows,[],...statsRows];
+        if(!group.value&&!search.value.trim())output.push([],analysisHeaders,...analysisRows);
+      }
+      group.onchange=drawRoster;
+      search.oninput=drawRoster;
+      drawRoster();
+      find('excel').onclick=()=>downloadWorkbook(group.value?'exam-results-'+groupLabel(group.value)+'.xlsx':'English-Test-Units-2-and-3.xlsx',exportTitle,output);
+      find('print').onclick=()=>printPrivateTable(exportTitle,output);
       async function run(control,operation,values,confirmation){
         if(confirmation&&!window.confirm(confirmation))return;
         control.disabled=true;

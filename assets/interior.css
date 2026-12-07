@@ -105,3 +105,43 @@ section.hub-section:not([hidden]){display:block}
   .hub-interior .tile,.hub-navigation .tile,.hub-interior button.action{transition:none}
   .hub-interior .tile:hover,.hub-navigation .tile:hover{transform:none}
 }
+
+/* Teacher records scroll as a table on narrow screens, with the student name at the RTL edge. */
+#secureBody:has(>#teacherSectionTitle) .secure-table {
+  max-inline-size:100%;overflow:auto;isolation:isolate;
+  overscroll-behavior-inline:contain;
+}
+#secureBody:has(>#teacherSectionTitle) .secure-table table {
+  inline-size:max-content;min-inline-size:100%;border-collapse:separate;border-spacing:0;table-layout:auto;
+}
+#secureBody:has(>#teacherSectionTitle) .secure-table :is(th,td) {
+  padding:10px 14px;white-space:nowrap;overflow-wrap:normal;word-break:normal;
+  text-align:start;vertical-align:middle;
+}
+#secureBody:has(>#teacherSectionTitle) .secure-table :is(th,td)[data-wrap] {
+  min-inline-size:12rem;max-inline-size:24rem;white-space:normal;overflow-wrap:anywhere;
+}
+#secureBody:has(>#teacherSectionTitle) .secure-table tbody tr {--teacher-row:#fff;background:var(--teacher-row)}
+#secureBody:has(>#teacherSectionTitle) .secure-table tbody tr:nth-child(even){--teacher-row:#f3f8f7}
+#secureBody:has(>#teacherSectionTitle) [data-name-column] :is(th,td):first-child:not([colspan]) {
+  position:sticky;inset-inline-start:0;z-index:1;
+  min-inline-size:10rem;max-inline-size:16rem;white-space:normal;
+  border-inline-end:1px solid var(--hub-line,#cbded7);
+}
+#secureBody:has(>#teacherSectionTitle) [data-name-column] th:first-child {z-index:2;background:var(--hub-tint,#d9f2e9)}
+#secureBody:has(>#teacherSectionTitle) [data-name-column] td:first-child {background:var(--teacher-row)}
+.table-filters{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-block:12px}
+.table-filters label{display:grid;gap:4px;min-inline-size:0}
+.table-filters :is(select,input){margin:0;min-block-size:44px;max-inline-size:100%}
+.table-status{display:inline-block;white-space:nowrap;padding:3px 9px;border-radius:999px;font-weight:700}
+.table-status[data-table-status=waiting]{background:#e9edf1;color:#3e4754}
+.table-status[data-table-status=working]{background:#fff0c5;color:#674507}
+.table-status[data-table-status=done]{background:#d9f3e6;color:#16573e}
+.exam-class-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px;margin-block:12px}
+.exam-class-stats div{padding:8px 12px;border:1px solid var(--hub-line,#cbded7);border-radius:12px;background:#fff}
+.exam-class-stats dt{font-size:.88rem}
+.exam-class-stats dd{margin:4px 0 0;font-size:1.15rem;font-weight:700}
+@media(max-width:500px){
+  #secureBody:has(>#teacherSectionTitle) [data-name-column] :is(th,td):first-child:not([colspan]){min-inline-size:8.5rem;max-inline-size:10rem}
+  #secureBody:has(>#teacherSectionTitle) .secure-table :is(th,td){padding:8px 10px}
+}
