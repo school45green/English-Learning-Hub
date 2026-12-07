@@ -1,3 +1,4 @@
+import {byStudentName,groupOptions,matchesStudent,tableMarkup} from './teacher-tables.js';
 import {printPrivateTable,downloadWorkbook} from './spreadsheet.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -16,31 +17,35 @@ const coverPath=new URL('./workbook/unit6-cover.webp',import.meta.url).href;
 const imagePath=name=>new URL('./workbook/'+name+'.webp',import.meta.url).href;
 const workbookTitle='الملزمة التفاعلية | Interactive Workbook';
 
-export function workbookReport(rows=[]){
+export function workbookReport(rows=[],{teacher=false,groups=[]}={}){
   const root=document.createElement('div');
   root.className='workbook-report';
   const titles=['الطالبة','الفصل','الوحدة','الدرس','المحاولات','المكتملة','أفضل درجة','درجات المحاولات','حالة الدرس'];
-  const classes=[...new Set(rows.map(r=>r.class_name))];
+  const classes=[...new Set([...groups.map(c=>c.name),...rows.map(r=>r.class_name)])];
   const pupils=[...new Map(rows.map(r=>[JSON.stringify([r.class_name,r.full_name]),r])).entries()];
   const pupilPicker=pupils.length>1?'<label>الطالبة <select data-pupil><option value="">الكل</option>'+
     pupils.map(([key,r])=>'<option value="'+escape(key)+'">'+escape(r.full_name+' — '+r.class_name)+'</option>').join('')+'</select></label>':'';
-  root.innerHTML='<label>الفصل <select data-class><option value="">الكل</option>'+classes.map(c=>`<option>${escape(c)}</option>`).join('')+'</select></label><label>الدرس <select data-lesson-filter><option value="">الكل</option>'+[...new Map(rows.map(r=>[r.id||r.title,r.unit?'Unit '+r.unit+' · '+r.title:r.title]))].map(([id,title])=>'<option value="'+escape(id)+'">'+escape(title)+'</option>').join('')+'</select></label>'+
-    pupilPicker+'<p data-summary></p><div class="secure-table" data-table></div>'+button('طباعة / حفظ PDF','print')+button('Excel','excel');
+  root.innerHTML='<label>الشعبة <select data-class>'+groupOptions(classes.filter(Boolean).map(name=>({id:name,name})))+'</select></label>'+
+    (teacher?'<label>بحث باسم الطالبة <input type="search" data-report-search></label>':'')+
+    '<label>الدرس <select data-lesson-filter><option value="">الكل</option>'+[...new Map(rows.map(r=>[r.id||r.title,r.unit?'Unit '+r.unit+' · '+r.title:r.title]))].map(([id,title])=>'<option value="'+escape(id)+'">'+escape(title)+'</option>').join('')+'</select></label>'+
+    pupilPicker+'<p data-summary></p><div data-table></div>'+button('طباعة / حفظ PDF','print')+button('Excel','excel');
   let data=[titles];
   const draw=()=>{
     const chosen=root.querySelector('[data-class]').value;
     const lesson=root.querySelector('[data-lesson-filter]').value;
     const pupil=root.querySelector('[data-pupil]')?.value;
-    const visible=rows.filter(r=>(!chosen||r.class_name===chosen)&&(!lesson||(r.id||r.title)===lesson)&&
-      (!pupil||JSON.stringify([r.class_name,r.full_name])===pupil));
+    const search=root.querySelector('[data-report-search]')?.value||'';
+    const visible=rows.filter(r=>matchesStudent(r.full_name,search)&&(!chosen||r.class_name===chosen)&&(!lesson||(r.id||r.title)===lesson)&&
+      (!pupil||JSON.stringify([r.class_name,r.full_name])===pupil)).sort((a,b)=>byStudentName(a.full_name,b.full_name));
     const published=visible.filter(r=>r.published);
     const done=published.filter(r=>r.completed>0).length;
     root.querySelector('[data-summary]').textContent=visible.length?`الإنجاز ${done} من ${published.length} تكليفًا منشورًا (${published.length?Math.round(done*100/published.length):0}٪)`:'لا توجد نتائج متاحة.';
     data=[titles,...visible.map(r=>[r.full_name,r.class_name,r.unit,r.title,r.attempts,r.completed,r.best==null?'—':r.best+'٪',(r.scores||[]).map(n=>n+'٪').join('، ')||'—',r.published?'منشور':'مغلق'])];
-    root.querySelector('[data-table]').innerHTML='<table><thead><tr>'+titles.map(v=>`<th>${escape(v)}</th>`).join('')+'</tr></thead><tbody>'+
-      data.slice(1).map(row=>'<tr>'+row.map(v=>`<td>${escape(v)}</td>`).join('')+'</tr>').join('')+'</tbody></table>';
+    root.querySelector('[data-table]').innerHTML=tableMarkup(titles,data.slice(1));
   };
   for(const select of root.querySelectorAll('select'))select.onchange=draw;
+  const search=root.querySelector('[data-report-search]');
+  if(search)search.oninput=draw;
   draw();
   root.querySelector('[data-workbook=print]').onclick=()=>printPrivateTable(workbookTitle+' — تقرير الإنجاز',data);
   root.querySelector('[data-workbook=excel]').onclick=()=>downloadWorkbook('workbook-results.xlsx','الملزمة',data);
@@ -98,7 +103,7 @@ function openWorkbook(book,{rpc,teacher=false,classes=[],students=[]},entry){
     show('<div class="nav">'+lessons.map((l,i)=>`<button type="button" class="workbook-tile" data-lesson="${i}"><span>${escape(l.icon)}</span><b lang="en">${escape(l.title)}</b>${!l.id?'<small>مرجع فقط</small>':teacher?'<small>'+(l.published?'منشور':'مغلق')+'</small>':l.completed?'<small>✅ مكتمل</small>':''}</button>`).join('')+'</div>'+
       button('تقرير الإنجاز','report')+button(muted?'تشغيل صوت الإجابة':'كتم صوت الإجابة','sound'));
     on('sound',()=>{muted=!muted;home()});
-    on('report',async()=>{const data=(await call('report')).filter(row=>!row.book||row.book===book.id);show(back+'<h3>تقرير الإنجاز</h3><div data-results></div>');view.querySelector('[data-results]').append(workbookReport(data));on('home',home)});
+    on('report',async()=>{const data=(await call('report')).filter(row=>!row.book||row.book===book.id);show(back+'<h3>تقرير الإنجاز</h3><div data-results></div>');view.querySelector('[data-results]').append(workbookReport(data,{teacher,groups:teacher?classes:[]}));on('home',home)});
     for(const b of view.querySelectorAll('[data-lesson]'))b.onclick=async()=>{
       b.disabled=true;
       try{

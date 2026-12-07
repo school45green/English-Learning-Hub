@@ -23,6 +23,7 @@ jobs:
           cd "$RUNNER_TEMP/hub-browser"
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
+          import {readFile} from 'node:fs/promises';
           import {chromium,devices,webkit} from 'playwright';
 
           const mock = `
@@ -183,7 +184,9 @@ jobs:
                     return {data:{id:'created'}};
                   }
                   if(op==='teacher')return {data:{...(args.p_exam==='created'?createdExam:examSettings),report:{
-                    roster:[{id:'pupil',full_name:'طالبة اختبار',class_name:'Class A',status:'submitted',attempt:1,score:10,history:[]}],
+                    roster:[{id:'pupil-2',full_name:'وفاء تجربة',class_name:'ثالث ثانوي ١ — 1448',status:'started',attempt:1,history:[]},
+                      {id:'pupil',full_name:'أمل تجربة',class_name:'ثالث ثانوي ١ — 1448',status:'submitted',attempt:1,score:10,history:[]},
+                      {id:'pupil-3',full_name:'نورة تجربة',class_name:'ثالث ثانوي ٣ — 1448',status:'not_started',history:[]}],
                     stats:{average:10,high:10,low:10,pass_pct:100},analysis:[{prompt:'Exam question 1',correct_count:1,blank:0,choices:[{choice:'Alpha',count:1}]}]
                   }}};
                   if(op==='save'){examSettings={...examSettings,...args.p_data};return {data:true};}
@@ -410,6 +413,37 @@ jobs:
               await parentMessage.getByRole('textbox',{name:'الرد على الأسرة'}).fill('رد تجريبي خاص للأسرة');
               await parentMessage.getByRole('button',{name:'إرسال الرد'}).click();
               await teacherMailbox.getByText('تم الحفظ.',{exact:true}).waitFor();
+              await page.locator('#teacherBack').click();
+              await page.locator('#teacherNav').getByRole('button',{name:/تدريبات تفاعلية/}).click();
+              const examTracker=page.locator('#teacherOfficialExams');
+              await examTracker.getByRole('button',{name:'إدارة الاختبار'}).click();
+              const tracker=examTracker.locator('[data-exam-roster]');
+              await tracker.getByText('أمل تجربة',{exact:true}).waitFor();
+              assert.equal(await tracker.locator('[data-table-status="working"]').innerText(),'قيد الحل');
+              assert.equal(await tracker.locator('[data-table-status="waiting"]').innerText(),'لم تبدأ');
+              await examTracker.locator('[data-exam-group]').selectOption({label:'ثالث ثانوي ١'});
+              assert.deepEqual(await tracker.locator('tbody tr td:first-child').allTextContents(),['أمل تجربة','وفاء تجربة']);
+              await examTracker.locator('[data-exam-stats]').getByText('50٪',{exact:true}).waitFor();
+              const scrollLayout=await tracker.locator('[data-name-column]').evaluate(container=>{
+                const fixed=container.querySelector('td:first-child');
+                const status=container.querySelector('th:nth-child(3)');
+                const before=fixed.getBoundingClientRect().right;
+                container.scrollLeft=-(container.scrollWidth-container.clientWidth);
+                return {sticky:getComputedStyle(fixed).position,wrap:getComputedStyle(status).whiteSpace,
+                  scroll:container.scrollWidth>container.clientWidth,offset:container.scrollLeft,
+                  drift:Math.abs(fixed.getBoundingClientRect().right-before)};
+              });
+              assert.equal(scrollLayout.sticky,'sticky');
+              assert.equal(scrollLayout.wrap,'nowrap');
+              if(name!=='desktop'){assert.equal(scrollLayout.scroll,true);assert.ok(scrollLayout.offset<0);assert.ok(scrollLayout.drift<2);}
+              await examTracker.locator('[data-exam-search]').fill('امل');
+              assert.deepEqual(await tracker.locator('tbody tr td:first-child').allTextContents(),['أمل تجربة']);
+              await examTracker.locator('[data-exam-search]').fill('');
+              const exportRequest=page.waitForEvent('download');
+              await examTracker.getByRole('button',{name:'تصدير Excel'}).click();
+              const workbook=await readFile(await (await exportRequest).path(),'utf8');
+              assert.match(workbook,/أمل تجربة/);
+              assert.doesNotMatch(workbook,/نورة تجربة/);
               await page.locator('#secureLogout').click();
               await page.goto('http://127.0.0.1:8765/');
               await loginForHeart();
