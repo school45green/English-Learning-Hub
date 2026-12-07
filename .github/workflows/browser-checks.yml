@@ -26,7 +26,17 @@ jobs:
           import {readFile} from 'node:fs/promises';
           import {chromium,devices,webkit} from 'playwright';
 
+          const seed=await readFile(process.env.GITHUB_WORKSPACE+'/supabase/migrations/20261207193000_unit1_remedial.sql','utf8');
+          const unit1=JSON.parse(seed.split('$content$')[1]);
           const mock = `
+          const remedialContent=${JSON.stringify(unit1)};
+          const publicQuestions=items=>items.map(({key,why,...item})=>item);
+          const remedialRow={id:'s2',class_id:'c1',class_name:'Class A',name:'أمل تجربة',
+            pre:4,first_post:6,best:9,vocabulary:5,grammar:4,attempts:2,started:true,history:[{attempt:1,score:6},{attempt:2,score:9}]};
+          let planState='draft';
+          let stage=0,remedialAttempt=0,draft=null,pre=null,post=null,best=null,review=null;
+          const practiceAnswers={};
+          const marks=()=>({started:stage>0,pre,first_post:post,best,attempts:best==null?0:remedialAttempt,vocabulary:best==null?null:5,grammar:best==null?null:4,history:[]});
           const lesson={id:'mg1-w14-1',title:'Listening',course:'Mega Goal 1',unit:5,unit_title:'Unit 5',week:14,counts:[1,1,0,0],reflection:'مثال تأمل',action:'مثال إجراء'};
           const wbLessons=['Key Vocabulary','Listen & Discuss','Grammar','Conversation & Listening','Reading','Form, Meaning & Function','Final Challenge'].map((title,i)=>({id:'test-'+i,title,position:i+1,icon:'🛍️',published:true}));
           const sample=[{type:'image',image:'sneakers',prompt:'Match the picture',choices:['sneakers','car'],correct:'sneakers'},{type:'correction',prompt:'Choose the correction',choices:['She can go','She can goes'],correct:'She can go'}];
@@ -57,6 +67,31 @@ jobs:
                 })
               }),
               rpc: async (name, args) => {
+                if(name==='hub_unit1_remedial'){
+                  const op=args.p_action,d=args.p_data;
+                  if(op==='teacher')return {data:{state:planState,content:remedialContent,revision:0,classes:['c1'],pupils:[],rows:[remedialRow]}};
+                  if(op==='settings'){planState=d.state;return {data:true};}
+                  if(op==='family')return {data:remedialRow};
+                  if(op==='lead')return {data:{state:'published',rows:[remedialRow]}};
+                  if(op==='view')return {data:{stage,draft,metrics:marks(),learn:remedialContent,practice:publicQuestions(remedialContent.practice),practice_answers:practiceAnswers,review}};
+                  if(op==='start'){
+                    if(d.phase==='post')remedialAttempt++;
+                    draft={id:d.phase+'-attempt-'+remedialAttempt,phase:d.phase,attempt:Math.max(1,remedialAttempt),revision:0,answers:{},questions:publicQuestions(remedialContent.questions)};
+                    return {data:draft};
+                  }
+                  if(op==='save'){draft={...draft,answers:d.answers,revision:draft.revision+1};return {data:draft.revision};}
+                  if(op==='submit'){
+                    if(d.phase==='pre'){pre=4;stage=1;}
+                    else {post=6;best=9;review={questions:remedialContent.questions,answers:d.answers};}
+                    draft=null;return {data:marks()};
+                  }
+                  if(op==='advance'){stage++;return {data:true};}
+                  if(op==='practice'){
+                    const q=remedialContent.practice.find(item=>item.id===d.question);
+                    practiceAnswers[d.question]=d.choice;
+                    return {data:{correct:d.choice===q.key,key:q.key,why:q.why}};
+                  }
+                }
                 if(name==='hub_stars_board')return {data:{visible:true,from:'2026-12-06',through:'2026-12-08',top:[{place:1,name:'تجريبية ت.',percent:100},{place:2},{place:4}],previous_top:[]}};
                 if(name==='hub_stars_teacher'){
                   if(args.p_visible!==null)sessionStorage.setItem('stars-visible',String(args.p_visible));
@@ -335,6 +370,10 @@ jobs:
               await familyReport.getByRole('button',{name:/نتائج الاختبارات/}).click();
               await familyReport.getByText('اختبار الأسرة التجريبي',{exact:true}).waitFor();
               await familyReport.locator('[data-section-back]').click();
+              await familyReport.getByRole('button',{name:/التقارير التعليمية/}).click();
+              await familyReport.locator('#familyUnit1Remedial').getByText(/نقطة مئوية/).waitFor();
+              assert.equal(await familyReport.locator('#familyUnit1Remedial button').count(),0);
+              await familyReport.locator('[data-section-back]').click();
               await familyReport.getByRole('button',{name:/الإنجازات والتميز/}).click();
               await familyReport.getByText('إنجاز تجريبي',{exact:true}).waitFor();
               await page.reload();
@@ -444,9 +483,46 @@ jobs:
               const workbook=await readFile(await (await exportRequest).path(),'utf8');
               assert.match(workbook,/أمل تجربة/);
               assert.doesNotMatch(workbook,/نورة تجربة/);
+              await page.locator('#teacherBack').click();
+              await page.locator('#teacherNav').getByRole('button',{name:/مسار التمكّن/}).click();
+              const teacherPlan=page.locator('#teacherUnit1Remedial');
+              await teacherPlan.getByText('مسودة',{exact:false}).first().waitFor();
+              await teacherPlan.getByText('معاينة الخطة',{exact:true}).click();
+              await teacherPlan.locator('.remedial-learn summary').getByText('Astronaut',{exact:true}).waitFor();
+              await teacherPlan.locator('[data-report-class]').selectOption('c1');
+              await teacherPlan.getByRole('searchbox',{name:'بحث باسم الطالبة'}).fill('امل');
+              await teacherPlan.locator('[data-report-rows]').getByText('أمل تجربة',{exact:true}).waitFor();
+              const remedialDownload=page.waitForEvent('download');
+              await teacherPlan.getByRole('button',{name:'تصدير Excel'}).click();
+              assert.match(await readFile(await (await remedialDownload).path(),'utf8'),/أمل تجربة/);
               await page.locator('#secureLogout').click();
               await page.goto('http://127.0.0.1:8765/');
               await loginForHeart();
+              await page.getByRole('button',{name:/خططي التعليمية/}).click();
+              const remedial=page.locator('#studentUnit1Remedial');
+              await remedial.getByRole('button',{name:'ابدئي التقويم القبلي'}).click();
+              const first=remedial.locator('[data-question=q1] input').first();
+              await first.check();
+              await remedial.getByText('حُفظت إجاباتكِ تلقائيًا.',{exact:true}).waitFor();
+              assert.equal(await remedial.getByText(unit1.questions[0].why,{exact:true}).count(),0);
+              for(const field of await remedial.locator('fieldset').all())await field.locator('input').first().check();
+              await remedial.getByRole('button',{name:'تسليم التقويم'}).click();
+              await remedial.getByText(/حُفظت الدرجة القبلية/).waitFor();
+              await remedial.getByText('Astronaut',{exact:true}).click();
+              await remedial.getByText('رائد فضاء',{exact:true}).waitFor();
+              await remedial.getByRole('button',{name:'انتقلي إلى التدريب'}).click();
+              for(const q of unit1.practice)await remedial.locator('[data-question='+q.id+'] input[value="'+q.key+'"]').check();
+              await remedial.getByText(/Excellent Work!/).first().waitFor();
+              await remedial.getByRole('button',{name:'انتقلي إلى التقويم البعدي'}).click();
+              await remedial.getByRole('button',{name:'ابدئي التقويم البعدي'}).click();
+              assert.notDeepEqual(await remedial.locator('legend').allTextContents(),unit1.questions.map(q=>q.prompt));
+              for(const field of await remedial.locator('fieldset').all())await field.locator('input').first().check();
+              await remedial.getByRole('button',{name:'تسليم التقويم'}).click();
+              await remedial.getByRole('heading',{name:/Unit 1 Mastery Champion/}).waitFor();
+              await remedial.getByText('التغذية الراجعة لآخر تقويم بعدي',{exact:true}).click();
+              await remedial.getByText(new RegExp(unit1.questions[0].why.replaceAll('.','\\.'))).waitFor();
+              assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+              await page.locator('#secureBody [data-section-back]').click();
               await studentDaily.getByRole('button',{name:/رسائل جديدة من معلمتكِ/}).click();
               await heart.getByText('I believe in you. Keep shining!',{exact:true}).waitFor();
               await page.locator('#secureLogout').click();
