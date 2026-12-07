@@ -10,8 +10,27 @@ const date=value=>value?new Intl.DateTimeFormat('ar-SA',{
 const localTime=value=>value?new Date(new Date(value).getTime()+3*3600000).toISOString().slice(0,16):'';
 const asRiyadh=value=>value?new Date(value+':00+03:00').toISOString():null;
 const stateLabel={not_started:'لم تبدأ',started:'بدأت',submitted:'سلّمت'};
+const examOpen=exam=>exam.published&&!exam.released&&!exam.manually_closed&&
+  Date.now()>=Date.parse(exam.opens_at)&&(!exam.closes_at||Date.now()<Date.parse(exam.closes_at));
 const status=exam=>!exam.published?'مسودة':exam.released?'مغلق · النموذج متاح':
-  Date.now()<Date.parse(exam.opens_at)?'مجدول':Date.now()<Date.parse(exam.closes_at)?'مفتوح':'مغلق';
+  examOpen(exam)?'مفتوح':!exam.manually_closed&&Date.now()<Date.parse(exam.opens_at)?'مجدول':'مغلق';
+const durationText=value=>value==null?'بدون مدة محددة':esc(value)+' دقيقة';
+const durationFields=(value,locked=false)=>`<label>طريقة التوقيت <select name="timing" ${locked&&value==null?'disabled':''}>
+  <option value="untimed" ${value==null?'selected':''}>بدون مدة محددة</option>
+  <option value="timed" ${value!=null?'selected':''}>مدة محددة</option></select></label>
+  <label data-exam-duration>المدة بالدقائق <input name="duration" type="number" min="1" max="180" value="${value??20}"></label>`;
+function setupTiming(form){
+  const {timing,duration}=form.elements;
+  function update(){
+    const timed=timing.value==='timed';
+    form.querySelector('[data-exam-duration]').hidden=!timed;
+    duration.required=timed;
+    duration.disabled=!timed;
+  }
+  timing.onchange=update;
+  update();
+  return ()=>timing.value==='timed'?Number(duration.value):null;
+}
 const table=(headers,rows)=>`<div class="secure-table"><table><thead><tr>${headers.map(h=>`<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${
   rows.map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')
 }</tbody></table></div>`;
@@ -49,17 +68,54 @@ export function mountOfficialExams(root,rpc,{teacher=false}={}){
       const exams=await rpc('list');
       if(!current(serial))return;
       if(!teacher&&!exams?.length){root.replaceChildren();return}
-      render(exams?.length?exams.map((item,index)=>`<div class="secure-card">
+      render((teacher?action('إنشاء اختبار رسمي','new'):'')+(exams?.length?exams.map((item,index)=>`<div class="secure-card">
         <strong dir="ltr">${esc(item.title)}</strong>
-        <p>${esc(item.course)} · ${esc(item.duration_minutes)} دقيقة · ${esc(item.max_score)} درجة · ${status(item)}</p>
+        <p>${esc(item.course)} · ${durationText(item.duration_minutes)} · ${esc(item.max_score)} درجة · ${status(item)}</p>
         ${action(teacher?'إدارة الاختبار':'فتح الاختبار',index)}
-      </div>`).join(''):'<p>لا توجد اختبارات رسمية.</p>');
+      </div>`).join(''):'<p>لا توجد اختبارات رسمية.</p>'));
+      if(teacher)find('new').onclick=()=>void create();
       exams?.forEach((item,index)=>find(index).onclick=()=>{
         exam=item;
         void (teacher?edit():openStudent());
       });
     }catch{if(current(serial))message('تعذّر تحميل الاختبارات الرسمية.')}
   };
+
+  async function create(){
+    const serial=++generation;
+    render(action('العودة إلى الاختبارات','back'));
+    find('back').onclick=showList;
+    try{
+      const classes=await rpc('create_options');
+      if(!current(serial))return;
+      render(`${action('العودة إلى الاختبارات','back')}
+        <form data-exam-create><h4>إنشاء مسودة اختبار رسمي</h4>
+          <label>عنوان الاختبار <input name="title" maxlength="180" required></label>
+          <label>الوحدات <input name="units" maxlength="180"></label>
+          <label>عدد الأسئلة <input name="question_count" type="number" min="1" max="30" value="15" required></label>
+          ${durationFields(null)}
+          <fieldset><legend>الفصول من مقرر واحد</legend>${classes.map(c=>
+            `<label class="quiz-option"><input type="checkbox" name="classes" value="${esc(c.id)}"> ${esc(c.name)}</label>`).join('')}</fieldset>
+          <button type="submit" class="action">إنشاء المسودة</button>
+        </form>`);
+      find('back').onclick=showList;
+      const form=root.querySelector('[data-exam-create]');
+      const getDuration=setupTiming(form);
+      form.onsubmit=async e=>{
+        e.preventDefault();
+        const fields=new FormData(form),classes=fields.getAll('classes');
+        if(!classes.length){message('اختاري فصلًا واحدًا على الأقل.');return}
+        const submit=e.submitter;
+        submit.disabled=true;
+        try{
+          const created=await rpc('create',null,{title:fields.get('title'),units:fields.get('units'),
+            question_count:Number(fields.get('question_count')),duration_minutes:getDuration(),classes});
+          if(current(serial)){exam=created;await edit();message('أُنشئت مسودة الاختبار.')}
+        }catch(error){if(current(serial))message(error.message||'تعذّر إنشاء المسودة.')}
+        finally{submit.disabled=false}
+      };
+    }catch(error){if(current(serial))message(error.message||'تعذّر تحميل الفصول.')}
+  }
 
   async function edit(){
     const serial=++generation;
@@ -86,7 +142,8 @@ export function mountOfficialExams(root,rpc,{teacher=false}={}){
         </details>
         <form data-exam-settings>
           <h4>المدة والمواعيد · توقيت السعودية</h4>
-          <label>المدة بالدقائق <input name="duration" type="number" min="1" max="180" required value="${data.duration_minutes}"></label>
+          ${durationFields(data.duration_minutes,data.locked)}
+          <p>في الاختبار دون مدة محددة، يبقى التسليم يدويًا. موعد الإغلاق العام يوقف العمل ويحفظ المسودات.</p>
           <label>موعد الفتح <input name="opening" type="datetime-local" value="${localTime(data.opens_at)}" ${data.locked?'disabled':''}></label>
           <label>موعد الإغلاق <input name="closing" type="datetime-local" value="${localTime(data.closes_at)}"></label>
           ${data.locked?'<p>حُفظت الأسئلة والدرجات الأصلية للمحاولات التي بدأت.</p>':`<details><summary>تعديل الأسئلة والدرجات</summary>${
@@ -101,6 +158,8 @@ export function mountOfficialExams(root,rpc,{teacher=false}={}){
           ${data.released?'':`<button class="action" type="submit" value="save">${data.published?'حفظ الإعدادات':'حفظ المسودة'}</button>
           ${data.published?'':'<button class="action secondary" type="submit" value="publish">نشر الاختبار</button>'}`}
         </form>
+        ${data.published&&!data.released&&data.duration_minutes==null?
+          action(examOpen(data)?'إغلاق الاختبار الآن':'فتح الاختبار الآن','toggle'):''}
         <h4>متابعة الطالبات</h4>
         <p>لم تبدأ: ${report.roster.filter(x=>x.status==='not_started').length} · بدأت: ${report.roster.filter(x=>x.status==='started').length} · سلّمت: ${report.roster.filter(x=>x.status==='submitted').length}</p>
         <p>المتوسط: ${stats.average??'—'} · الأعلى: ${stats.high??'—'} · الأقل: ${stats.low??'—'} · النجاح (50٪ فأكثر): ${stats.pass_pct==null?'—':stats.pass_pct+'٪'}</p>
@@ -110,10 +169,10 @@ export function mountOfficialExams(root,rpc,{teacher=false}={}){
         ${data.published&&!data.released?`<form data-exam-reopen>
           <h4>إعادة فتح الاختبار لطالبة</h4>
           <label>الطالبة <select name="student" required><option value="">اختاري طالبة</option>${
-            report.roster.filter(p=>p.status==='submitted').map(p=>`<option value="${esc(p.id)}">${esc(p.full_name)} · ${esc(p.class_name)}</option>`).join('')
+            report.roster.filter(p=>p.status==='submitted'||(data.duration_minutes==null&&p.status==='started')).map(p=>`<option value="${esc(p.id)}">${esc(p.full_name)} · ${esc(p.class_name)}</option>`).join('')
           }</select></label>
           <label>حتى (توقيت السعودية) <input type="datetime-local" name="until" required></label>
-          <button type="submit" class="action secondary">إتاحة محاولة إضافية</button>
+          <button type="submit" class="action secondary">إعادة فتح المحاولة</button>
         </form>`:` `}
         ${data.published&&!data.released?action('إتاحة نموذج الإجابة بعد الإغلاق','release'):''}`);
       find('back').onclick=showList;
@@ -130,7 +189,9 @@ export function mountOfficialExams(root,rpc,{teacher=false}={}){
         }catch(error){if(current(serial))message(error.message||'تعذّر الحفظ.')}
         finally{if(control.isConnected)control.disabled=false}
       }
-      root.querySelector('[data-exam-settings]').onsubmit=e=>{
+      const settings=root.querySelector('[data-exam-settings]');
+      const getDuration=setupTiming(settings);
+      settings.onsubmit=e=>{
         e.preventDefault();
         const form=e.currentTarget;
         const inputs=[...form.querySelectorAll('[data-question]')];
@@ -140,15 +201,20 @@ export function mountOfficialExams(root,rpc,{teacher=false}={}){
             correct:choice[Number(fields.querySelector('[name=correct]').value)],points:Number(fields.querySelector('[name=points]').value)};
         });
         const operation=e.submitter.value;
-        void run(e.submitter,operation,{revision:data.revision,duration_minutes:Number(form.elements.duration.value),
+        void run(e.submitter,operation,{revision:data.revision,duration_minutes:getDuration(),
           opens_at:data.locked?data.opens_at:asRiyadh(form.elements.opening.value),
           closes_at:asRiyadh(form.elements.closing.value),questions:data.locked?questions:revised},
-          operation==='publish'?'هل تريدين نشر الاختبار وفق الموعد المحدد؟':null);
+          operation==='publish'?'هل تريدين إتاحة الاختبار للفصول المحددة؟':null);
       };
       const reopen=root.querySelector('[data-exam-reopen]');
       if(reopen)reopen.onsubmit=e=>{
         e.preventDefault();
         void run(e.submitter,'reopen',{student:reopen.elements.student.value,until_at:asRiyadh(reopen.elements.until.value)});
+      };
+      if(find('toggle'))find('toggle').onclick=e=>{
+        const open=examOpen(data);
+        void run(e.currentTarget,open?'close_exam':'open_exam',{revision:data.revision},
+          open?'هل تريدين إغلاق الاختبار؟ ستبقى الإجابات غير المسلّمة محفوظة.':'هل تريدين فتح الاختبار الآن؟');
       };
       if(find('release'))find('release').onclick=e=>void run(e.currentTarget,'release',{},
         'بعد إتاحة النموذج للطالبات لن تتمكني من فتح محاولة إضافية. هل تريدين المتابعة؟');
@@ -167,14 +233,17 @@ export function mountOfficialExams(root,rpc,{teacher=false}={}){
   }
 
   function studentView(attempt,serial){
-    const active=attempt.attempt_id&&!attempt.submitted_at;
+    const active=attempt.can_continue??(attempt.attempt_id&&!attempt.submitted_at);
     render(`${action('العودة إلى الاختبارات','back')} <h4 dir="ltr">${esc(exam.title)}</h4>
-      <p>${attempt.duration_minutes} دقيقة · ${attempt.max_score} درجة</p>
+      <p>${durationText(attempt.duration_minutes)} · ${attempt.max_score} درجة</p>
       ${attempt.submitted_at?`<p>${attempt.timed_out?'سُلّم الاختبار تلقائيًا.':'تم تسليم الاختبار.'}
         ${attempt.score==null?'ستظهر الدرجة بعد الإغلاق.':`الدرجة: ${attempt.score} / ${attempt.max_score}`}</p>`:''}
       ${attempt.can_start?action(attempt.attempt_id?'بدء المحاولة الإضافية':'بدء الاختبار','start'):''}
       ${!attempt.attempt_id&&!attempt.can_start?`<p>موعد الاختبار: ${date(attempt.opens_at)} — ${date(attempt.closes_at)}</p>`:''}
-      ${active?`<p><strong role="timer" data-exam-timer></strong></p><p lang="en" dir="ltr">Choose the correct answer.</p>
+      ${attempt.attempt_id&&!attempt.submitted_at&&!active?'<p>الاختبار مغلق. تبقى إجاباتكِ محفوظة ويمكنكِ استكمالها إذا أُعيد فتحه.</p>':''}
+      ${active?`${attempt.deadline?'<p><strong role="timer" data-exam-timer></strong></p>':
+        '<p>تُحفظ اختياراتكِ تلقائيًا. راجعي إجاباتكِ ثم اضغطي زر التسليم عند الانتهاء.</p>'}
+       <p lang="en" dir="ltr">Choose the correct answer.</p>
        <form data-exam-attempt>${questionList(attempt.questions,attempt.answers)}
        <button type="submit" class="action">تسليم الاختبار</button></form>`
        :attempt.questions?`<h5>نموذج الإجابة</h5>${questionList(attempt.questions,attempt.answers,true)}`:''}`);
@@ -183,7 +252,7 @@ export function mountOfficialExams(root,rpc,{teacher=false}={}){
     if(!active)return;
     const form=root.querySelector('[data-exam-attempt]');
     const counter=root.querySelector('[data-exam-timer]');
-    const expires=performance.now()+Date.parse(attempt.deadline)-Date.parse(attempt.server_now);
+    const expires=counter?performance.now()+Date.parse(attempt.deadline)-Date.parse(attempt.server_now):null;
     let chain=Promise.resolve();
     let revision=attempt.revision;
     let finishing=false;
@@ -221,15 +290,15 @@ export function mountOfficialExams(root,rpc,{teacher=false}={}){
           if(operation==='submit'){
             finishing=false;
             form.querySelectorAll('input,button').forEach(input=>input.disabled=false);
-            tick();
+            if(counter)tick();
           }
         }
       });
     }
     form.onchange=()=>{if(!finishing)sync('save_answers')};
     form.onsubmit=e=>{e.preventDefault();if(!finishing&&window.confirm('هل تريدين تسليم الاختبار الآن؟'))sync('submit')};
-    timer=setInterval(tick,1000);
-    tick();
+    find('back').onclick=()=>void chain.then(()=>{if(current(serial))void showList()});
+    if(counter){timer=setInterval(tick,1000);tick()}
   }
 
   void showList();

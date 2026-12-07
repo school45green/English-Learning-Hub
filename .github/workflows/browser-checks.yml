@@ -35,6 +35,8 @@ jobs:
           const examBase={id:'test-exam',title:'English Test – Units 2 & 3',course:'Mega Goal 3',units:'Units 2 and 3',duration_minutes:20,max_score:15};
           let examSettings={...examBase,revision:1,published:false,locked:false,classes:['Class A','Class B'],questions:examQuestions};
           let examAttempt=null;
+          let untimedAttempt=null;
+          let createdExam=null;
           export function createClient() {
             return {
               auth: {
@@ -173,14 +175,34 @@ jobs:
                 if (name === 'hub_official_exam') {
                   const op=args.p_action;
                   const student=Boolean(args.p_token);
-                  if(op==='list')return {data:[student?{...examBase,published:true}:examSettings]};
-                  if(op==='teacher')return {data:{...examSettings,report:{
+                  if(op==='list')return {data:student?[{...examBase,published:true},
+                    {...examBase,id:'untimed',title:'Untimed Practice',duration_minutes:null,published:true}]:[examSettings]};
+                  if(op==='create_options')return {data:[{id:'test-class',name:'فصل وهمي'}]};
+                  if(op==='create'){
+                    createdExam={...examSettings,id:'created',title:args.p_data.title,duration_minutes:args.p_data.duration_minutes};
+                    return {data:{id:'created'}};
+                  }
+                  if(op==='teacher')return {data:{...(args.p_exam==='created'?createdExam:examSettings),report:{
                     roster:[{id:'pupil',full_name:'طالبة اختبار',class_name:'Class A',status:'submitted',attempt:1,score:10,history:[]}],
                     stats:{average:10,high:10,low:10,pass_pct:100},analysis:[{prompt:'Exam question 1',correct_count:1,blank:0,choices:[{choice:'Alpha',count:1}]}]
                   }}};
                   if(op==='save'){examSettings={...examSettings,...args.p_data};return {data:true};}
                   if(op==='reopen')return {data:true};
                   const now=Date.now();
+                  if(args.p_exam==='untimed'){
+                    if(op==='start'&&!untimedAttempt)untimedAttempt={attempt_id:'untimed-attempt',attempt:1,deadline:null,
+                      answers:{},revision:0,questions:examQuestions.map(({correct,...q})=>q)};
+                    if(op==='save_answers'||op==='submit'){
+                      untimedAttempt.answers=args.p_data.answers;
+                      untimedAttempt.revision++;
+                      if(op==='submit'){
+                        untimedAttempt.submitted_at=new Date(now).toISOString();
+                        untimedAttempt.questions=null;
+                      }
+                    }
+                    return {data:{server_now:new Date(now).toISOString(),duration_minutes:null,max_score:15,
+                      can_start:!untimedAttempt,can_continue:!!untimedAttempt&&!untimedAttempt.submitted_at,...untimedAttempt}};
+                  }
                   if(op==='start'&&!examAttempt)examAttempt={
                     attempt_id:'exam-attempt',attempt:1,deadline:new Date(now+6000).toISOString(),answers:{},revision:0,
                     questions:examQuestions.map(({correct,...question})=>question)
@@ -616,7 +638,8 @@ jobs:
               await student.getByRole('button',{name:/أنشطتي/}).click();
               assert.equal(await student.locator('[data-section-board]').isVisible(),false);
               const exam=student.locator('#studentOfficialExams');
-              await exam.getByRole('button',{name:'فتح الاختبار',exact:true}).click();
+              await exam.locator('.secure-card').filter({hasText:'English Test – Units 2 & 3'})
+                .getByRole('button',{name:'فتح الاختبار',exact:true}).click();
               await exam.getByRole('button',{name:'بدء الاختبار',exact:true}).click();
               await exam.getByRole('timer').waitFor();
               assert.equal(await exam.getByRole('radio').count(),60);
@@ -625,6 +648,24 @@ jobs:
               await exam.getByText('حُفظت الإجابات.',{exact:true}).waitFor();
               await exam.getByText(/سُلّم الاختبار تلقائيًا/).waitFor();
               assert.equal(await exam.getByText('نموذج الإجابة',{exact:true}).count(),0);
+              await exam.getByRole('button',{name:'العودة إلى الاختبارات'}).click();
+              const openUntimed=()=>exam.locator('.secure-card').filter({hasText:'Untimed Practice'})
+                .getByRole('button',{name:'فتح الاختبار',exact:true}).click();
+              await openUntimed();
+              await exam.getByRole('button',{name:'بدء الاختبار',exact:true}).click();
+              const savedChoice=exam.getByRole('radio',{name:'Gamma',exact:true}).first();
+              await savedChoice.check();
+              await exam.getByText('حُفظت الإجابات.',{exact:true}).waitFor();
+              assert.equal(await exam.getByRole('timer').count(),0);
+              await exam.getByRole('button',{name:'العودة إلى الاختبارات'}).click();
+              await openUntimed();
+              await savedChoice.waitFor();
+              assert.equal(await savedChoice.isChecked(),true);
+              page.once('dialog',dialog=>dialog.accept());
+              await exam.getByRole('button',{name:'تسليم الاختبار',exact:true}).click();
+              await exam.getByText(/تم تسليم الاختبار/).waitFor();
+              assert.equal(await exam.getByText('نموذج الإجابة',{exact:true}).count(),0);
+              assert.equal(await exam.getByRole('button',{name:/بدء الاختبار|بدء المحاولة الإضافية/}).count(),0);
               await page.getByText('Choose an answer').waitFor();
               const answerControl=page.getByRole('radio',{name:'True'}).locator('..');
               const answerBefore=await answerControl.evaluate(label=>getComputedStyle(label).backgroundColor);
@@ -741,6 +782,14 @@ jobs:
                   });
                   await official.getByRole('button',{name:'طباعة النتائج'}).click();
                   assert.match(await page.evaluate(()=>window.examPrint),/Units 2 &amp; 3/);
+                  await official.getByRole('button',{name:'العودة إلى الاختبارات'}).click();
+                  await official.getByRole('button',{name:'إنشاء اختبار رسمي'}).click();
+                  await official.locator('[name=title]').fill('اختبار جديد دون مدة');
+                  assert.equal(await official.locator('[name=timing]').inputValue(),'untimed');
+                  await official.getByRole('checkbox',{name:'فصل وهمي'}).check();
+                  await official.getByRole('button',{name:'إنشاء المسودة'}).click();
+                  await official.getByText('أُنشئت مسودة الاختبار.',{exact:true}).waitFor();
+                  assert.equal(await official.locator('[name=timing]').inputValue(),'untimed');
                   const actions=page.locator('#quizList');
                   await page.locator('#qState').selectOption('منشور');
                   assert.equal(await actions.locator('article').count(),0);
