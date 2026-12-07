@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Learning Hub</title><link rel="stylesheet" href="./assets/digital-stars.css"><link rel="stylesheet" href="./assets/heart.css"><link rel="stylesheet" href="./assets/family.css"><link rel="stylesheet" href="./assets/interior.css?v=20261207-tables"><link rel="stylesheet" href="./assets/workbook.css"><style>
+<!doctype html><html lang="ar" dir="rtl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Learning Hub</title><link rel="stylesheet" href="./assets/unit1-remedial.css"><link rel="stylesheet" href="./assets/digital-stars.css"><link rel="stylesheet" href="./assets/heart.css"><link rel="stylesheet" href="./assets/family.css"><link rel="stylesheet" href="./assets/interior.css?v=20261207-tables"><link rel="stylesheet" href="./assets/workbook.css"><style>
 :root{font-family:system-ui,'Segoe UI',sans-serif;color:#163e39;background:#f7f7f3}*{box-sizing:border-box}body{margin:0}header{background:linear-gradient(115deg,#104e46,#237b70 60%,#ab8a44);color:white;padding:35px 20px 55px;text-align:center}header h1{font-family:Georgia,serif;font-size:clamp(26px,5vw,43px);margin:8px}header p{opacity:.9}.wrap{max-width:1120px;margin:-30px auto 50px;padding:0 18px}.panel{background:white;border-radius:22px;box-shadow:0 12px 35px #1d3c3214;padding:22px;margin-bottom:22px}.nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.tile{cursor:pointer;border:1px solid #ffffffaa;border-radius:18px;padding:22px 16px;min-height:108px;text-align:right;color:#173a35;box-shadow:0 6px 16px #122e2610;transition:transform .15s}.tile:hover{transform:translateY(-3px)}.tile .emoji{font-size:28px;display:block;margin-bottom:8px}.tile b{font-size:16px}.tile:nth-child(6n+1){background:#dcf1e9}.tile:nth-child(6n+2){background:#e6e9ff}.tile:nth-child(6n+3){background:#dff1ff}.tile:nth-child(6n+4){background:#fce5ee}.tile:nth-child(6n+5){background:#fff0cb}.tile:nth-child(6n){background:#eae4ff}.tag{display:inline-block;background:#fff3d0;color:#755719;padding:7px 13px;border-radius:20px;font-size:13px;font-weight:700}button,input,select,textarea{font:inherit}button.action{border:0;background:#176b5e;color:white;padding:11px 17px;border-radius:12px;cursor:pointer;margin:5px 0}button.secondary{background:#eee;color:#24463d}input,select,textarea{padding:11px;border:1px solid #cbd8d4;border-radius:10px;max-width:100%;margin:5px}textarea{width:100%;min-height:85px}h2{margin:0 0 14px}h3{margin:18px 0 8px}.muted{color:#65736d}.hidden{display:none}.flex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.notice{background:#fff8df;padding:15px;border-radius:12px;border:1px solid #e7d9a8;margin:14px 0}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:11px;border-bottom:1px solid #eee;text-align:right}.scroll{overflow:auto}.quiz-option{display:block;padding:10px;background:#f4f8f7;border-radius:10px;margin:8px 0;cursor:pointer}footer{text-align:center;color:#697b74;padding:25px}@media(max-width:500px){header{padding-top:24px}.nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tile{padding:15px 11px;min-height:104px}.tile b{font-size:13px}.panel{padding:16px}.wrap{padding:0 11px}}
 .secure-field{width:min(100%,460px);display:block}.secure-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.secure-card{background:#f4f9f6;border:1px solid #deebe5;border-radius:14px;padding:16px;margin:10px 0}.secure-card h3{margin:0 0 10px}.secure-card input,.secure-card select{width:100%;margin:6px 0}.secure-card label{display:block}.error{color:#a32929}.success{color:#126345}.secure-table{overflow:auto}.secure-table table{min-width:430px}@media(max-width:500px){.secure-grid{grid-template-columns:1fr}}
 .report-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(75px,32%) 3em;gap:.5rem;align-items:center;margin:.45rem 0}
@@ -92,6 +92,7 @@ import {saveStudentSession,readStudentSession,clearStudentSession} from "./asset
 import {familyHero,familyFooter,togetherSection,familyMailSection,mountFamilyMail,mountTeacherFamilyMail,familyTeacherBadge} from "./assets/family.js";
 import {mountStudentHeart,mountTeacherHeart,heartTeacherBadge} from "./assets/heart.js";
 import {mountOfficialExams} from "./assets/official-exams.js?v=20261207-class-tables";
+import {mountStudentRemedial,mountTeacherRemedial,mountRemedialReadOnly} from "./assets/unit1-remedial.js";
 import {byStudentName,groupLabel,groupOptions,matchesStudent,mountGroupTable,tableMarkup} from "./assets/teacher-tables.js";
 import {mountPublicStars,mountTeacherStars,mountFamilyStars} from "./assets/digital-stars.js";
 import {workbookLink,workbookReport} from "./assets/workbook.js?v=20261207-class-tables";
@@ -167,6 +168,7 @@ const familyMailRpc=({token=null,invite=null,pin=null}={})=>(p_action,p_data={})
 const heartRpc=token=>(p_action,p_data={})=>checked(client.rpc('hub_heart',{p_action,p_data,p_token:token??null}));
 const examRpc=token=>(p_action,p_exam=null,p_data={})=>checked(client.rpc('hub_official_exam',{p_action,p_exam,p_data,p_token:token??null}));
 async function checked(query){const {data,error}=await query;if(error)throw error;return data}
+const remedialRpc=({token=null,...access}={})=>(action,values={})=>checked(client.rpc("hub_unit1_remedial",{p_action:action,p_data:{...access,...values},p_token:token}));
 const starRpc=(name,args)=>checked(client.rpc(name,args));
 const refreshPublicStars=mountPublicStars($('publicStars'),starRpc);
 async function rows(table,columns){
@@ -617,7 +619,7 @@ async function teacherLoad(refresh=false){
       break;
     }
     case 4: case 5:
-      body=plansSection(current===4?'remedial':'enrichment')+card('التدريبات حسب الشعبة','<div id="classPracticeRows"></div>');
+      body=(current===4?'<div class="secure-card" id="teacherUnit1Remedial"></div>':'')+plansSection(current===4?'remedial':'enrichment')+card('التدريبات حسب الشعبة','<div id="classPracticeRows"></div>');
       break;
     case 7:
       body='<div id="teacherStars"></div>'+card('سجل التكريم السابق',table(['الطالبة','العنوان','الأسبوع'],honors.filter(h=>h.category===7).map(h=>[studentName(h.student_id),h.title,h.week_start])));
@@ -668,6 +670,7 @@ async function teacherLoad(refresh=false){
     selectGroup.onchange=drawOverview;
     drawOverview();
   }
+  if($('teacherUnit1Remedial'))void mountTeacherRemedial($('teacherUnit1Remedial'),remedialRpc(),groups.filter(c=>c.course==='Mega Goal 1'),students);
   if($('classPlanRows')){
     mountGroupTable($('classPlanRows'),{groups,search:true,sort:true,
       headers:['الطالبة','الفصل','الخطة','الوحدة','المهارة','الموعد','الحالة'],
@@ -1210,7 +1213,7 @@ async function loadLearningReviews(kind,studentName,groups,studentClass,classNam
 }
 const leadNames={principal:'المديرة',vice_principal:'الوكيلة'};
 const leadRoles=Object.entries(leadNames).map(([role,name])=>`<option value="${role}">${name}</option>`).join('');
-function renderLead(root,role,report,logout){
+function renderLead(root,role,report,logout,access){
       const panels=[
         ['📊','تقرير الفصول',table(['الفصل','المقرر','الطالبات','التسليمات','الخطط المكتملة'],report.classes.map(c=>[c.name,c.course,c.students,c.submissions,c.completed]))],
         ['📝','النتائج المعتمدة',table(['الطالبة','الفصل','النشاط','الدرجة','من'],report.results.map(r=>[r.full_name,r.class_name,r.title,r.score,r.max_score]))],
@@ -1218,12 +1221,14 @@ function renderLead(root,role,report,logout){
         ['🏆','إنجازات الطالبات',table(['الطالبة','الفصل','التكريم','الأسبوع'],report.honors.map(h=>[h.full_name,h.class_name,h.title,h.week_start]))]
       ];
       panels.push(['🌟','آفاق الطلاقة','<div id="adminFluency"></div>'],['🪞','التأمل الذاتي | مرآة التعلم','<div id="adminMirror"></div>']);
+      panels[2][2]+='<div id="leadUnit1Remedial"></div>';
       panels.push(['🛍️','تقارير الملزمة التفاعلية','<div id="adminWorkbooks"></div>']);
       root.innerHTML='<h2>لوحة '+leadNames[role]+'</h2><p>للاطلاع فقط</p>'+sectionMenu(panels)+panels.map(([,name,body])=>sectionPanel(name,body)).join('')+'<button class="action secondary" id="leadExit">تسجيل الخروج</button>';
       installSectionBoard(root);
       $('adminWorkbooks').append(workbookReport(report.workbook||[]));
       $('adminFluency').append(progressView(report.fluency));
       mountMirror($('adminMirror'),{report:report.mirror||[]});
+      void mountRemedialReadOnly($('leadUnit1Remedial'),remedialRpc(access),true);
       $('leadExit').onclick=logout;
       moveToPage();
 }
@@ -1244,7 +1249,7 @@ async function openLead(invite,standing=false){
       sessionStorage.removeItem(sessionSlot);
       showHome();
       await client.rpc('hub_leadership_session',{p_token:token,p_logout:true});
-    });
+    },{token});
     const exit=$('leadExit');
     const verify=async()=>{
       if(!exit.isConnected){clearInterval(timer);document.removeEventListener('visibilitychange',verify);return}
@@ -1281,9 +1286,10 @@ $('adminToggle').onclick=()=>{
     const btn=login.querySelector('button');
     btn.disabled=true;
     try{
-      const report=await checked(client.rpc('hub_leadership_report',{p_role:role,p_key:login.elements.key.value.trim()}));
+      const key=login.elements.key.value.trim();
+      const report=await checked(client.rpc('hub_leadership_report',{p_role:role,p_key:key}));
       if(!login.isConnected)return;
-      renderLead(root,role,report,showHome);
+      renderLead(root,role,report,showHome,{role,key});
     }catch{if(login.isConnected)info('leadError','تعذّر الدخول. تحققي من الحساب ومفتاح الدخول ثم أعيدي المحاولة.',true)}
     finally{btn.disabled=false}
   };
@@ -1295,7 +1301,9 @@ async function adminLoad(){
   $('secureTitle').textContent='ملخص الإدارة';
   $('secureBody').innerHTML=table(['الفصول','الطالبات النشطات','الأنشطة المنشورة','التسليمات'],[[summary.classes,summary.students,summary.activities,summary.submissions]])+
     card('إحصائيات الفصول',table(['الفصل','المقرر','الطالبات النشطات','التسليمات','الخطط المكتملة','إجمالي الخطط'],
-      (summary.class_totals||[]).map(x=>[x.name,x.course,x.students,x.submissions,x.completed_plans,x.plans])));
+      (summary.class_totals||[]).map(x=>[x.name,x.course,x.students,x.submissions,x.completed_plans,x.plans])))+
+    '<div id="staffUnit1Remedial"></div>';
+  void mountRemedialReadOnly($('staffUnit1Remedial'),remedialRpc(),true);
 }
 async function studentLoad(code=null,dashboard=null){
  const version=viewVersion;
@@ -1316,7 +1324,7 @@ root.innerHTML='<div class="heart-welcome" id="studentDailyHeart"></div>'+
 sectionMenu(pages)+sectionPanel(pages[0][1],'<p id="studentActivityStatus" role="status"></p><div id="studentOfficialExams"></div><div id="myActivities"></div>')+
 sectionPanel(pages[1][1],'<div id="myResults"></div>')+
 sectionPanel(pages[2][1],'<div id="studentWorkbooks"></div>'+table(['الوحدة','النشاط','المهارة'],[...activities].sort((a,b)=>(a.unit??0)-(b.unit??0)).map(a=>[a.unit,a.title,a.skill])))+
-sectionPanel(pages[3][1],['remedial','enrichment'].map(kind=>card(kind==='remedial'?'خططي العلاجية':'خططي الإثرائية',
+sectionPanel(pages[3][1],'<div id="studentUnit1Remedial" hidden></div>'+['remedial','enrichment'].map(kind=>card(kind==='remedial'?'خططي العلاجية':'خططي الإثرائية',
 table(['الخطة','التعليمات','الموعد','الحالة'],(data.plans||[]).filter(x=>x.kind===kind).map(x=>[x.title,x.instructions,x.due_on,x.completed?'مكتملة':'قيد التنفيذ'])))).join('')+'<div id="myLearning"></div>')+
 sectionPanel(pages[4][1],'<div id="myHonorDetails">جارٍ التحميل…</div>')+sectionPanel(pages[5][1],'<div id="studentFluency"></div>')+sectionPanel(pages[6][1],'<div id="studentMirror"></div>')+sectionPanel(pages[7][1],'<div id="studentHeart"></div>');
 void studentWorkbooks($('studentWorkbooks'),code);
@@ -1348,6 +1356,7 @@ form.onsubmit=async e=>{e.preventDefault();if(submitting)return;submitting=true;
   if(version===viewVersion&&$('studentActivityStatus'))$('studentActivityStatus').textContent='تم حفظ الدرجة: '+res.score+' / '+res.max_score;
 }).catch(error=>{if(version===viewVersion)box.append(document.createTextNode(error.message))})};box.append(form,status);$('myActivities').append(box)}
 $('myResults').innerHTML=results.length?results.map(r=>`<p>${safe(r.activity||r.title||'نشاط')} — <b>${safe(r.score)} / ${safe(r.max_score)}</b></p>`).join(''):'<p>لا توجد درجات مسجلة.</p>';
+mountStudentRemedial($('studentUnit1Remedial'),remedialRpc({token:code?.token}),student.name||student.full_name||'');
 void renderLearningTasks(code,version);
 }
 let familyInvite='';
@@ -1380,7 +1389,7 @@ async function showPinRequests(root,resolve=null){
     if(root.isConnected)root.textContent='تعذّر تحميل طلبات استعادة الرموز.';
   }
 }
-function renderFamilyDashboard(root,data,rpc,legacy=false){
+function renderFamilyDashboard(root,data,rpc,legacy=false,access){
   const pages=[['📊','المستوى الدراسي'],['📝','نتائج الاختبارات'],['📚','تقدم ابنتي في التعلم'],
     ['🏆','الإنجازات والتميز'],['📈','التقارير التعليمية'],togetherSection];
   const resetPin=['🔑','رمز دخول الطالبة'];
@@ -1401,7 +1410,7 @@ function renderFamilyDashboard(root,data,rpc,legacy=false){
       (data.workbook?.length?'<h4>الملزمة التفاعلية</h4><div id="familyWorkbooks"></div>':''))+
     sectionPanel(pages[3][1],table(['العنوان','التاريخ'],(data.honors||[]).map(x=>[x.title,x.week_start]))+
       (legacy?'<div id="familyStars"></div>':''))+
-    sectionPanel(pages[4][1],metrics+'<h4>الخطط العلاجية والإثرائية</h4>'+
+    sectionPanel(pages[4][1],metrics+'<div id="familyUnit1Remedial"></div><h4>الخطط العلاجية والإثرائية</h4>'+
       table(['الخطة','المسار','الوحدة','المهارة','الإرشادات','موعد الإنجاز','الحالة'],plans.map(x=>[
         x.title,labels[x.kind]||x.kind,x.unit_no,x.skill,x.instructions,x.due_on,x.completed?'مكتملة':'قيد التنفيذ'])))+
     sectionPanel(pages[5][1],'<div id="familyMailbox"></div>')+
@@ -1412,6 +1421,7 @@ function renderFamilyDashboard(root,data,rpc,legacy=false){
   $('familyFluency').append(progressView(data.fluency));
   installSectionBoard(root);
   mountFamilyMail($('familyMailbox'),rpc,data.student,root.querySelector('[data-section="5"]'),root.querySelector('[data-family-notify]'));
+  void mountRemedialReadOnly($('familyUnit1Remedial'),remedialRpc(access));
 }
 
 async function showFamilyStudentLogin(demo){
@@ -1444,7 +1454,7 @@ async function showFamilyStudentLogin(demo){
   function render(token,data,notice=''){
     form.hidden=true;
     status(notice);
-    renderFamilyDashboard($('familyData'),data,familyMailRpc({token}));
+    renderFamilyDashboard($('familyData'),data,familyMailRpc({token}),false,{token});
     home.onclick=()=>void close(token);
     $('exitFamily').onclick=()=>void close(token);
   }
@@ -1535,7 +1545,7 @@ function openFamily(useInvite=false){
       info('familyStatus','');
       form.hidden=true;
       const root=$('familyData');
-      renderFamilyDashboard(root,data,familyMailRpc({invite,pin}),true);
+      renderFamilyDashboard(root,data,familyMailRpc({invite,pin}),true,{invite,pin});
       mountFamilyStars($('familyStars'),starRpc,invite,pin);
       $('familyHome').hidden=true;
       const reset=$('familyResetStudentPin');
