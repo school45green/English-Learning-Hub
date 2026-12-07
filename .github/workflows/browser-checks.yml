@@ -488,7 +488,7 @@ jobs:
               const teacherPlan=page.locator('#teacherUnit1Remedial');
               await teacherPlan.getByText('مسودة',{exact:false}).first().waitFor();
               await teacherPlan.getByText('معاينة الخطة',{exact:true}).click();
-              await teacherPlan.getByText('Astronaut',{exact:true}).waitFor();
+              await teacherPlan.locator('.remedial-learn summary').getByText('Astronaut',{exact:true}).waitFor();
               await teacherPlan.locator('[data-report-class]').selectOption('c1');
               await teacherPlan.getByRole('searchbox',{name:'بحث باسم الطالبة'}).fill('امل');
               await teacherPlan.locator('[data-report-rows]').getByText('أمل تجربة',{exact:true}).waitFor();

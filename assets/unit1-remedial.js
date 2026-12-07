@@ -186,16 +186,14 @@ function orderItems(list,draft){
   return items.map(q=>({...q,display:draft.phase==='post'?reorder([0,1,2,3],i=>q.id+'-'+i):[0,1,2,3]}));
 }
 
-function soundChime(){
-  const Context=window.AudioContext||window.webkitAudioContext;
-  if(!Context)return;
-  const audio=new Context();
+function soundChime(audio){
+  if(!audio||audio.state!=='running')return;
   const note=audio.createOscillator(),gain=audio.createGain();
   note.frequency.value=659;
   gain.gain.setValueAtTime(.045,audio.currentTime);
   gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.24);
   note.connect(gain).connect(audio.destination);
-  note.onended=()=>{void audio.close().catch(()=>{});};
+  note.onended=()=>{note.disconnect();gain.disconnect();};
   note.start(); note.stop(audio.currentTime+.25);
 }
 function questionMarkup(q,chosen){
@@ -206,7 +204,7 @@ function questionMarkup(q,chosen){
 
 export function mountStudentRemedial(root,rpc,studentName=''){
   if(!root)return;
-  let sound=false,sequence=0;
+  let sound=false,audio,sequence=0;
   root.hidden=true;
   root.className='unit1-remedial';
   async function load(showPractice=false){
@@ -301,7 +299,13 @@ export function mountStudentRemedial(root,rpc,studentName=''){
     const completed=new Set(Object.keys(state.practice_answers));
     const next=body.querySelector('[data-remedial-action=practice-done]');
     next.disabled=!returning&&completed.size<10;
-    body.querySelector('[data-sound]').onchange=e=>{sound=e.target.checked;};
+    body.querySelector('[data-sound]').onchange=e=>{
+      sound=e.target.checked;
+      const Context=window.AudioContext||window.webkitAudioContext;
+      if(sound&&Context){
+        try{audio??=new Context();void audio.resume().catch(()=>{});}catch{}
+      }
+    };
     for(const field of body.querySelectorAll('[data-question]')){
       field.onchange=async e=>{
         const choice=Number(e.target.value);
@@ -311,7 +315,7 @@ export function mountStudentRemedial(root,rpc,studentName=''){
           const res=await rpc('practice',{question:field.dataset.question,choice});
           const q=state.practice.find(x=>x.id===field.dataset.question);
           note.textContent=(res.correct?'✓ Excellent Work! ':'Try again! Correct answer: '+q.choices[res.key]+'. ')+res.why;
-          if(res.correct&&sound){try{soundChime();}catch{}}
+          if(res.correct&&sound){try{soundChime(audio);}catch{}}
           completed.add(q.id);
           body.querySelector('progress').value=completed.size;
           next.disabled=!returning&&completed.size<10;
