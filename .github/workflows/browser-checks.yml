@@ -19,6 +19,8 @@ jobs:
           "$RUNNER_TEMP/hub-browser/node_modules/.bin/playwright" install --with-deps chromium webkit
       - name: Verify journey aggregation and privacy in PostgreSQL
         run: JOURNEY_PGLITE="$RUNNER_TEMP/hub-browser/node_modules/@electric-sql/pglite/dist/index.js" node tests/journey-db.mjs
+      - name: Test leadership feedback permissions and temporary codes
+        run: JOURNEY_PGLITE="$RUNNER_TEMP/hub-browser/node_modules/@electric-sql/pglite/dist/index.js" node tests/leadership-feedback-db.mjs
       - name: Test desktop and mobile against fictional records
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/hub-server.log" 2>&1 &
@@ -161,14 +163,37 @@ jobs:
                   return {data:[]};
                 }
                 if(name==='hub_manage_quiz')return {data:args.p_action==='read'?[{id:'q1',prompt:'Read this question',choices:['A','B'],correct:'A',points:2}]:{versioned:false}};
-                if(name==='hub_open_standing_link')return {data:'test-session'};
+                if(name==='hub_open_standing_link')return {data:args.p_invite.startsWith('b')?'vice-session':'test-session'};
+                if(name==='hub_lead_feedback'){
+                  const op=args.p_action,d=args.p_data;
+                  const scoped=args.p_token==='vice-session'?'vice_principal':args.p_token==='test-session'?'principal':d.login_role;
+                  const saved=role=>JSON.parse(sessionStorage.getItem('mock-feedback-'+role)||'[]');
+                  const label=role=>role==='principal'?'مديرة الاختبار':'وكيلة الاختبار';
+                  if(op==='teacher_status')return {data:Object.fromEntries(['principal','vice_principal'].map(role=>[role,{
+                    name:label(role),unread:sessionStorage.getItem('mock-feedback-seen-'+role)?0:saved(role).length}]))};
+                  if(op==='teacher_seen'){sessionStorage.setItem('mock-feedback-seen-'+d.role,'1');return {data:true};}
+                  const role=op==='teacher_list'?d.role:scoped;
+                  if(op==='send'){
+                    const items=saved(role);
+                    const at=new Date().toISOString();
+                    items.unshift({id:d.request,author:label(role),body:d.body,at});
+                    sessionStorage.setItem('mock-feedback-'+role,JSON.stringify(items));
+                  }
+                  return {data:{role,name:label(role),entries:saved(role)}};
+                }
+                if(name==='hub_lead_feedback_pin'){
+                  const op=args.p_action,d=args.p_data;
+                  if(op==='issue')return {data:{invite:'d'.repeat(64),pin:'0137'}};
+                  if(op==='redeem')return d.pin==='0137'&&d.invite==='d'.repeat(64)?{data:{token:'vice-session'}}:{data:null};
+                  return {data:{}};
+                }
                 if(name==='hub_standing_link')return {data:args.p_action==='status'?{principal:'pending',vice_principal:'pending'}:{link:'a'.repeat(64)}};
                 if(name==='hub_redeem_leadership'){
                   if(sessionStorage.getItem('mockUsed'))return {error:{message:'used'}};
                   sessionStorage.setItem('mockUsed','1');
                   return {data:'test-session'};
                 }
-                if(name==='hub_leadership_session')return {data:{role:'principal',report:{classes:[],plans:[],results:[],honors:[],mirror:[lesson],workbook:wbReport}}};
+                if(name==='hub_leadership_session')return {data:{role:args.p_token==='vice-session'?'vice_principal':'principal',report:{classes:[],plans:[],results:[],honors:[],mirror:[lesson],workbook:wbReport}}};
                 if(name==='hub_leadership_report')return args.p_key==='test-only'?{data:{classes:[],plans:[],results:[],honors:[]}}:{error:{message:'Forbidden'}};
                 if(name==='hub_heart'){
                   const a=args.p_action,d=args.p_data;
@@ -617,6 +642,63 @@ jobs:
               await home();
               assert.deepEqual(errors,[]);
               console.log(name+' family portal and mail checks passed');
+              const notes=[['a','المديرة','رأي خاص تجريبي للمديرة'],['b','الوكيلة','رأي خاص تجريبي للوكيلة']];
+              for(const [letter,role,body] of notes){
+                await page.goto('http://127.0.0.1:8765/#school-lead='+letter.repeat(64));
+                await page.locator('#leadExit').waitFor();
+                assert.equal(await page.evaluate(()=>location.hash),'');
+                await page.getByRole('button',{name:'رؤية '+role,exact:false}).click();
+                const feedback=page.locator('#leadFeedback');
+                const form=feedback.locator('form');
+                await form.locator('textarea').fill(body);
+                await form.getByRole('button',{name:'إرسال الرأي'}).click();
+                await feedback.getByText(/حُفظ رأيكِ ووصل/).waitFor();
+                await feedback.getByText(body,{exact:true}).waitFor();
+                const opposite=notes.find(n=>n[0]!==letter);
+                assert.equal(await feedback.getByText(opposite[2],{exact:true}).count(),0);
+                assert.equal(await page.getByRole('button',{name:'رؤية '+opposite[1],exact:false}).count(),0);
+                await page.locator('#leadExit').click();
+              }
+              await page.goto('http://127.0.0.1:8765/?teacher=1');
+              await page.locator('#secureToggle').click();
+              const inbox=page.locator('#teacherNav').getByRole('button',{name:/مرئيات القيادة المدرسية/});
+              await inbox.getByText('🔔 2 جديد',{exact:true}).waitFor();
+              await inbox.click();
+              const teacherFeedback=page.locator('#teacherLeadFeedback');
+              const principalBox=teacherFeedback.locator('[data-lead-role=principal]');
+              await principalBox.locator('summary').click();
+              await principalBox.getByText(notes[0][2],{exact:true}).waitFor();
+              assert.equal(await principalBox.getByText(notes[1][2],{exact:true}).count(),0);
+              assert.equal(await teacherFeedback.locator('textarea').count(),0);
+              const pdf=page.waitForEvent('download');
+              await principalBox.getByRole('button',{name:'تحميل PDF'}).click();
+              const doc=await pdf;
+              assert.equal(doc.suggestedFilename(),'Leadership-Feedback-principal.pdf');
+              const pdfBytes=await readFile(await doc.path());
+              assert.match(pdfBytes.subarray(0,32).toString('ascii'),/^%PDF-1.4/);
+              assert.ok(pdfBytes.byteLength>5000);
+              const viceBox=teacherFeedback.locator('[data-lead-role=vice_principal]');
+              await viceBox.locator('summary').click();
+              await viceBox.getByText(notes[1][2],{exact:true}).waitFor();
+              assert.equal(await viceBox.getByText(notes[0][2],{exact:true}).count(),0);
+              await page.locator('#teacherBack').click();
+              await page.locator('#teacherNav').getByRole('button',{name:/صلاحيات الدخول/}).click();
+              const pinSettings=page.locator('#leadFeedbackSettings');
+              await pinSettings.locator('[data-pin-role]').selectOption('vice_principal');
+              await pinSettings.getByRole('button',{name:'إصدار رابط ورمز جديد'}).click();
+              await pinSettings.getByText('0137',{exact:true}).waitFor();
+              const invite=await pinSettings.locator('[data-pin-result] input').inputValue();
+              await page.locator('#secureLogout').click();
+              await page.goto(invite);
+              const pinLogin=page.locator('#leadPinLogin');
+              await pinLogin.locator('input').fill('1111');
+              await pinLogin.getByRole('button',{name:'دخول'}).click();
+              await page.locator('#leadPinError').getByText(/الرمز غير صحيح/).waitFor();
+              await pinLogin.locator('input').fill('٠١٣٧');
+              await pinLogin.getByRole('button',{name:'دخول'}).click();
+              await page.getByRole('button',{name:/رؤية الوكيلة/}).waitFor();
+              await page.locator('#leadExit').click();
+              assert.deepEqual(errors,[]);
               if(name==='iPhone 13'){await context.close();continue}
               await home();
               const stars=page.locator('#publicStars');
@@ -871,9 +953,9 @@ jobs:
               await page.locator('#secureToggle').click();
               const teacherNav = page.locator('#teacherNav');
               await teacherNav.waitFor();
-              assert.equal(await teacherNav.locator('button').count(),19);
+              assert.equal(await teacherNav.locator('button').count(),20);
               const tones=await teacherNav.locator('button').evaluateAll(tiles=>tiles.map(tile=>tile.dataset.hubTone));
-              assert.equal(new Set(tones).size,19);
+              assert.equal(new Set(tones).size,20);
               for (let i=0;i<17;i++) {
                 await teacherNav.locator('button').nth(i).click();
                 await page.locator('#teacherSectionTitle').waitFor();
