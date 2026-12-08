@@ -161,7 +161,8 @@ begin
     return jsonb_build_object('invite',invite,'pin',pin);
   elsif p_action='revoke' then
     update hub_internal.lead_pin_invites set expires_at=now() where role=who;
-    delete from hub_internal.lead_sessions s using hub_internal.lead_pin_sessions p where s.token_hash=p.token_hash and p.role=who;
+    update hub_internal.lead_sessions s set valid_until=now() from hub_internal.lead_pin_sessions p
+    where s.token_hash=p.token_hash and p.role=who and s.valid_until>now();
     return 'true'::jsonb;
   end if;
   raise insufficient_privilege;
