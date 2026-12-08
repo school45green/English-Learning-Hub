@@ -65,7 +65,7 @@ export function mountOfficialExams(root,rpc,{teacher=false,classes=[]}={}){
       const exams=await rpc('list');
       if(!current(serial))return;
       if(!teacher&&!exams?.length){root.replaceChildren();return}
-      render((teacher?action('إنشاء اختبار رسمي','new'):'')+(exams?.length?exams.map((item,index)=>`<div class="secure-card">
+      render((teacher?action('إنشاء اختبار رسمي','new'):'')+(exams?.length?exams.map((item,index)=>`<div class="secure-card" data-journey-exam="${esc(item.id)}">
         <strong dir="ltr">${esc(item.title)}</strong>
         <p>${esc(item.course)} · ${durationText(item.duration_minutes)} · ${esc(item.max_score)} درجة · ${status(item)}</p>
         ${action(teacher?'إدارة الاختبار':'فتح الاختبار',index)}
@@ -333,5 +333,13 @@ export function mountOfficialExams(root,rpc,{teacher=false,classes=[]}={}){
     if(counter){timer=setInterval(tick,1000);tick()}
   }
 
-  void showList();
+  const listing=showList();
+  return async id=>{
+    await listing;
+    const selector='[data-journey-exam="'+CSS.escape(id)+'"] button';
+    if(!root.querySelector(selector))await showList();
+    const control=root.querySelector(selector);
+    if(!control)throw new Error('الاختبار غير متاح.');
+    control.click();
+  };
 }
