@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Learning Hub</title><link rel="stylesheet" href="./assets/journey.css"><link rel="stylesheet" href="./assets/unit1-remedial.css"><link rel="stylesheet" href="./assets/digital-stars.css"><link rel="stylesheet" href="./assets/heart.css"><link rel="stylesheet" href="./assets/family.css"><link rel="stylesheet" href="./assets/interior.css?v=20261207-tables"><link rel="stylesheet" href="./assets/workbook.css"><style>
+<!doctype html><html lang="ar" dir="rtl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Learning Hub</title><link rel="stylesheet" href="./assets/leadership-feedback.css"><link rel="stylesheet" href="./assets/journey.css"><link rel="stylesheet" href="./assets/unit1-remedial.css"><link rel="stylesheet" href="./assets/digital-stars.css"><link rel="stylesheet" href="./assets/heart.css"><link rel="stylesheet" href="./assets/family.css"><link rel="stylesheet" href="./assets/interior.css?v=20261207-tables"><link rel="stylesheet" href="./assets/workbook.css"><style>
 :root{font-family:system-ui,'Segoe UI',sans-serif;color:#163e39;background:#f7f7f3}*{box-sizing:border-box}body{margin:0}header{background:linear-gradient(115deg,#104e46,#237b70 60%,#ab8a44);color:white;padding:35px 20px 55px;text-align:center}header h1{font-family:Georgia,serif;font-size:clamp(26px,5vw,43px);margin:8px}header p{opacity:.9}.wrap{max-width:1120px;margin:-30px auto 50px;padding:0 18px}.panel{background:white;border-radius:22px;box-shadow:0 12px 35px #1d3c3214;padding:22px;margin-bottom:22px}.nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.tile{cursor:pointer;border:1px solid #ffffffaa;border-radius:18px;padding:22px 16px;min-height:108px;text-align:right;color:#173a35;box-shadow:0 6px 16px #122e2610;transition:transform .15s}.tile:hover{transform:translateY(-3px)}.tile .emoji{font-size:28px;display:block;margin-bottom:8px}.tile b{font-size:16px}.tile:nth-child(6n+1){background:#dcf1e9}.tile:nth-child(6n+2){background:#e6e9ff}.tile:nth-child(6n+3){background:#dff1ff}.tile:nth-child(6n+4){background:#fce5ee}.tile:nth-child(6n+5){background:#fff0cb}.tile:nth-child(6n){background:#eae4ff}.tag{display:inline-block;background:#fff3d0;color:#755719;padding:7px 13px;border-radius:20px;font-size:13px;font-weight:700}button,input,select,textarea{font:inherit}button.action{border:0;background:#176b5e;color:white;padding:11px 17px;border-radius:12px;cursor:pointer;margin:5px 0}button.secondary{background:#eee;color:#24463d}input,select,textarea{padding:11px;border:1px solid #cbd8d4;border-radius:10px;max-width:100%;margin:5px}textarea{width:100%;min-height:85px}h2{margin:0 0 14px}h3{margin:18px 0 8px}.muted{color:#65736d}.hidden{display:none}.flex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.notice{background:#fff8df;padding:15px;border-radius:12px;border:1px solid #e7d9a8;margin:14px 0}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:11px;border-bottom:1px solid #eee;text-align:right}.scroll{overflow:auto}.quiz-option{display:block;padding:10px;background:#f4f8f7;border-radius:10px;margin:8px 0;cursor:pointer}footer{text-align:center;color:#697b74;padding:25px}@media(max-width:500px){header{padding-top:24px}.nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tile{padding:15px 11px;min-height:104px}.tile b{font-size:13px}.panel{padding:16px}.wrap{padding:0 11px}}
 .secure-field{width:min(100%,460px);display:block}.secure-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.secure-card{background:#f4f9f6;border:1px solid #deebe5;border-radius:14px;padding:16px;margin:10px 0}.secure-card h3{margin:0 0 10px}.secure-card input,.secure-card select{width:100%;margin:6px 0}#honorPupilChoices{max-block-size:20rem;overflow:auto}#honorPupilChoices label{display:flex;align-items:center;gap:8px;min-block-size:44px}#honorPupilChoices input{width:auto;margin:0;flex:none}.secure-card label{display:block}.error{color:#a32929}.success{color:#126345}.secure-table{overflow:auto}.secure-table table{min-width:430px}@media(max-width:500px){.secure-grid{grid-template-columns:1fr}}
 .report-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(75px,32%) 3em;gap:.5rem;align-items:center;margin:.45rem 0}
@@ -30,6 +30,9 @@ for(const [title,tone] of Object.entries({
   'من القلب إلى القلب | Heart to Heart':'heart','رسائل أولياء الأمور':'mail',
   'معًا من أجل ابنتنا | Together for Her Success':'mail'
 }))interiorTones.set(title,tone);
+interiorTones.set('مرئيات القيادة المدرسية','lead-feedback');
+interiorTones.set('رؤية المديرة','lead-feedback');
+interiorTones.set('رؤية الوكيلة','lead-feedback');
 const interiorTone=title=>interiorTones.get(title)||'overview';
 const interiorArt=tone=>['practice','library','support','enrichment','fluency','mirror','heart'].includes(tone)?' data-hub-art':'';
 const el=document.getElementById('detail');document.getElementById('nav').innerHTML=sections.map((s,i)=>`<button class="tile" data-hub-tone="${interiorTone(s[1])}" onclick="show(${i})"><span class="emoji">${s[0]}</span><b>${s[1]}</b></button>`).join('');function moveToPage(focus){
@@ -92,6 +95,7 @@ import {saveStudentSession,readStudentSession,clearStudentSession} from "./asset
 import {familyHero,familyFooter,togetherSection,familyMailSection,mountFamilyMail,mountTeacherFamilyMail,familyTeacherBadge} from "./assets/family.js";
 import {mountStudentHeart,mountTeacherHeart,heartTeacherBadge} from "./assets/heart.js";
 import {mountOfficialExams} from "./assets/official-exams.js?v=20261208-journey";
+import {leadershipFeedbackTile,mountLeadershipFeedback,mountTeacherFeedback,mountLeadershipSettings,watchLeadershipFeedback} from "./assets/leadership-feedback.js";
 import {journeyCard,journeyReport} from "./assets/journey.js";
 import {mountStudentRemedial,mountTeacherRemedial,mountRemedialReadOnly} from "./assets/unit1-remedial.js";
 import {byStudentName,groupLabel,groupOptions,matchesStudent,mountGroupTable,tableMarkup} from "./assets/teacher-tables.js";
@@ -172,6 +176,9 @@ const examRpc=token=>(p_action,p_exam=null,p_data={})=>checked(client.rpc('hub_o
 async function checked(query){const {data,error}=await query;if(error)throw error;return data}
 const remedialRpc=({token=null,...access}={})=>(action,values={})=>checked(client.rpc("hub_unit1_remedial",{p_action:action,p_data:{...access,...values},p_token:token}));
 const journeyRpc=({token=null,...access}={})=>(p_action,p_data={})=>checked(client.rpc("hub_excellence_journey",{p_action,p_data:{...access,...p_data},p_token:token}));
+const feedbackRpc=({token=null,role,key}={})=>(p_action,p_data={})=>checked(client.rpc('hub_lead_feedback',{
+  p_action,p_data:{...(key?{key,login_role:role}:{}),...p_data},p_token:token}));
+const feedbackPinRpc=(p_action,p_data={})=>checked(client.rpc('hub_lead_feedback_pin',{p_action,p_data}));
 const starRpc=(name,args)=>checked(client.rpc(name,args));
 const refreshPublicStars=mountPublicStars($('publicStars'),starRpc);
 async function rows(table,columns){
@@ -446,10 +453,11 @@ async function renderLearningTasks(code,version){
 function showTeacherBoard(){
   $('secureTitle').textContent='👩‍🏫 لوحة المعلمة';
   delete $('secureBody').dataset.hubTone;
-  $('secureBody').innerHTML=`<div id="teacherNav" class="nav hub-navigation">${sectionTiles([...sections,heartSection,familyMailSection])}</div>`;
+  $('secureBody').innerHTML=`<div id="teacherNav" class="nav hub-navigation">${sectionTiles([...sections,heartSection,familyMailSection,leadershipFeedbackTile])}</div>`;
   $('closeSecure').hidden=false;
   heartTeacherBadge($('teacherNav').querySelector(`[data-section="${sections.length}"]`),heartRpc());
   familyTeacherBadge($('teacherNav').querySelector(`[data-section="${sections.length+1}"]`),familyMailRpc());
+  watchLeadershipFeedback($('teacherNav').querySelector(`[data-section="${sections.length+2}"]`),feedbackRpc());
   $('teacherNav').onclick=e=>{
     const tile=e.target.closest('[data-section]');
     if(!tile)return;
@@ -465,7 +473,7 @@ function showTeacherBoard(){
 }
 function showTeacherSection(body){
   $('closeSecure').hidden=true;
-  const title=[...sections,heartSection,familyMailSection][teacherSection][1];
+  const title=[...sections,heartSection,familyMailSection,leadershipFeedbackTile][teacherSection][1];
   const tone=interiorTone(title);
   $('secureBody').dataset.hubTone=tone;
   $('secureBody').innerHTML=`<button type="button" class="action secondary section-back" id="teacherBack">العودة إلى لوحة الأقسام</button><h3 class="hub-section-title" id="teacherSectionTitle" tabindex="-1"${interiorArt(tone)}>${safe(title)}</h3><p id="teacherMsg" role="status"></p>${body}`;
@@ -492,6 +500,12 @@ function fetchTeacherSnapshot(){
 }
 async function teacherLoad(refresh=false){
   if(teacherSection===null){showTeacherBoard();return}
+  if(teacherSection===sections.length+2){
+    showTeacherSection('<div id="teacherLeadFeedback"></div>');
+    void mountTeacherFeedback($('teacherLeadFeedback'),feedbackRpc());
+    moveToPage($('teacherSectionTitle'));
+    return;
+  }
   if(teacherSection===sections.length+1){
     showTeacherSection('<div id="teacherFamilyMail"></div>');
     mountTeacherFamilyMail($('teacherFamilyMail'),familyMailRpc());
@@ -656,7 +670,7 @@ async function teacherLoad(refresh=false){
     case 15: body='<div id="teacherFluency"></div>';break;
     case 14:
       body=card('بوابة الإدارة', '<p id="leadStatus" role="status"></p>'+form('manageLeadership',select('role','الحساب',leadRoles)+select('action','الإجراء','<option value="issue">عرض الرابط الدائم</option><option value="enable">تفعيل رابط جديد بعد الإلغاء</option><option value="disable">إلغاء الرابط والجلسة</option>'),'تنفيذ')+
-        '<p>يمكن فتح الرابط نفسه طوال العام حتى تلغيه المعلمة. شاركيه على انفراد، فمَن يملكه يستطيع الاطلاع على التقارير.</p><input id="leadKey" dir="ltr" aria-label="رابط الإدارة الخاص" readonly hidden><button id="copyLead" type="button" class="action secondary" hidden>نسخ الرابط</button>')+card('دخول الطالبة برمز رباعي',
+        '<p>يمكن فتح الرابط نفسه طوال العام حتى تلغيه المعلمة. شاركيه على انفراد، فمَن يملكه يستطيع الاطلاع على التقارير.</p><input id="leadKey" dir="ltr" aria-label="رابط الإدارة الخاص" readonly hidden><button id="copyLead" type="button" class="action secondary" hidden>نسخ الرابط</button><div id="leadFeedbackSettings"></div>')+card('دخول الطالبة برمز رباعي',
       form('issueClassCodes',select('id','الفصل',classOptions),'إصدار رموز الفصل')+
       form('issueStudentCode',select('id','الطالبة',activeOptions),'إصدار أو إعادة تعيين رمز')+
       '<p class="muted">تظهر الرموز عند إصدارها. سلّمي كل طالبة رمزها على انفراد. تنتهي صلاحية الرمز بعد 90 يومًا. إصدار رمز للفصل يشمل الطالبات اللاتي ليس لديهن رمز ساري.</p><div id="studentInvite"></div>'+
@@ -731,6 +745,7 @@ async function teacherLoad(refresh=false){
     };
   }
   if(focusTitle)$('teacherSectionTitle').focus({preventScroll:true});
+  if($('leadFeedbackSettings'))void mountLeadershipSettings($('leadFeedbackSettings'),feedbackRpc(),feedbackPinRpc);
   if($('manageLeadership')){
     const status=$('leadStatus');
     const key=$('leadKey');
@@ -1291,8 +1306,16 @@ function renderLead(root,role,report,logout,access){
       panels[2][2]+='<div id="leadUnit1Remedial"></div>';
       panels.push(['🏆','متابعة رحلة التميز','<div id="leadJourney"></div>']);
       panels.push(['🛍️','تقارير الملزمة التفاعلية','<div id="adminWorkbooks"></div>']);
-      root.innerHTML='<h2>لوحة '+leadNames[role]+'</h2><p>للاطلاع فقط</p>'+sectionMenu(panels)+panels.map(([,name,body])=>sectionPanel(name,body)).join('')+'<button class="action secondary" id="leadExit">تسجيل الخروج</button>';
-      installSectionBoard(root);
+      panels.push(['✒️','رؤية '+leadNames[role],'<div id="leadFeedback"></div>']);
+      root.innerHTML='<h2>لوحة '+leadNames[role]+'</h2><p>التقارير للاطلاع · رؤيتكِ تصل إلى المعلمة.</p>'+sectionMenu(panels)+panels.map(([,name,body])=>sectionPanel(name,body)).join('')+'<button class="action secondary" id="leadExit">تسجيل الخروج</button>';
+      const feedbackRoot=$('leadFeedback');
+      let feedbackLoaded=false;
+      installSectionBoard(root,null,null,index=>{
+        if(index===panels.length-1&&!feedbackLoaded){
+          feedbackLoaded=true;
+          void mountLeadershipFeedback(feedbackRoot,feedbackRpc(access),role);
+        }
+      });
       $('adminWorkbooks').append(workbookReport(report.workbook||[]));
       $('adminFluency').append(progressView(report.fluency));
       mountMirror($('adminMirror'),{report:report.mirror||[]});
@@ -1848,11 +1871,36 @@ async function showStudentLogin(){
 }
 $('studentToggle').onclick=showStudentLogin;
 
+function openTemporaryLead(invite){
+  $('adminToggle').click();
+  const root=$('detail');
+  root.innerHTML='<button class="action secondary" id="leadHome">الواجهة الرئيسية</button><h2>دخول الإدارة بالرابط المؤقت</h2>'+
+    form('leadPinLogin',fields('pin','الرمز الرباعي','type="password" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="4"'),'دخول')+
+    '<p role="status" id="leadPinError"></p>';
+  $('leadHome').onclick=showHome;
+  const login=$('leadPinLogin');
+  login.onsubmit=async e=>{
+    e.preventDefault();
+    const submit=e.submitter;
+    const pin=login.elements.pin.value.trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15));
+    if(!/^[0-9]{4}$/.test(pin)){info('leadPinError','أدخلي الرمز الرباعي.',true);return;}
+    submit.disabled=true;
+    try{
+      const result=await feedbackPinRpc('redeem',{invite,pin});
+      if(!login.isConnected)return;
+      if(!result?.token){info('leadPinError','الرمز غير صحيح أو الرابط غير صالح للاستخدام.',true);return;}
+      sessionStorage.setItem(sessionSlot,result.token);
+      await openLead(null);
+    }catch{if(login.isConnected)info('leadPinError','تعذّر الدخول بالرابط المؤقت.',true);}
+    finally{submit.disabled=false;}
+  };
+}
 function openLinkedAdmin(){
-  const match=location.hash.match(/^#(school-lead|lead)=([a-f0-9]{64})$/);
+  const match=location.hash.match(/^#(school-lead-pin|school-lead|lead)=([a-f0-9]{64})$/);
   if(!match)return false;
   history.replaceState(null,'',location.pathname+location.search);
-  void openLead(match[2],match[1]==='school-lead');
+  if(match[1]==='school-lead-pin')openTemporaryLead(match[2]);
+  else void openLead(match[2],match[1]==='school-lead');
   return true;
 }
 window.addEventListener('hashchange',openLinkedAdmin);
