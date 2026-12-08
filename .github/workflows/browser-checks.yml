@@ -902,7 +902,7 @@ jobs:
                 }
                 if(i===1){
                   const rows=page.locator('#rosterList tr td:first-child');
-                  assert.deepEqual(await rows.allTextContents(),['أمل','ريم']);
+                  assert.deepEqual(await rows.allTextContents(),['أمل','ريم','غير نشطة']);
                   await page.locator('#rosterSearch').fill('ريم');
                   assert.deepEqual(await rows.allTextContents(),['ريم']);
                   await page.locator('#exportRoster [name=id]').selectOption('c2');
