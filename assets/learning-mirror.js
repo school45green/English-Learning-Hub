@@ -11,7 +11,7 @@ const percentages=l=>{
   return counts(l).map(c=>n?Math.round(c*1000/n)/10:0);
 };
 
-function mountMirror(root,{rpc,teacher=false,report=null}){
+function mountMirror(root,{rpc,teacher=false,report=null,journey=null}){
   const admin=report!==null;
   const reads=teacher||admin;
   root.innerHTML=`<p lang="en" dir="ltr">Self-Reflection – Learning Mirror</p>
@@ -44,6 +44,27 @@ function mountMirror(root,{rpc,teacher=false,report=null}){
         :`<h4 lang="en" dir="ltr">How was your learning experience today?</h4>`+
         (l.voted?'<p>تم حفظ رأيك لهذا الدرس. 🌟</p>':`<div class="nav">${moods.map(([emoji,label],i)=>`<button type="button" class="tile" data-feeling="${i+1}" style="border-inline-start:4px solid ${['#dcaa38','#6ab194','#ca924c','#9982b6'][i]}"><span aria-hidden="true">${emoji}</span> ${label}</button>`).join('')}</div>`)+
         (l.voted?`<form><label>ما الذي تتمنين تحسينه في الدرس القادم؟ <span>اختياري · دون كتابة اسمكِ</span><textarea name="suggestion" maxlength="240" rows="2"></textarea></label><button class="action">حفظ الاقتراح</button></form>`:''))+'</div>';
+    if(teacher&&journey&&l.class_id){
+      const control=document.createElement('button');
+      control.type='button';control.className='action secondary';control.disabled=true;
+      const scope={lesson:l.id,class:l.class_id};
+      let required=false;
+      const label=()=>{control.textContent=required?'إلغاء إلزام الدرس في رحلة التميز':'إسناد التأمل للشعبة في رحلة التميز';};
+      label();
+      current.querySelector('form').before(control);
+      journey('mirror_status',scope).then(value=>{
+        required=value===true;label();control.disabled=false;
+      }).catch(()=>{if(control.isConnected)control.remove();});
+      control.onclick=async()=>{
+        control.disabled=true;
+        try{
+          required=await journey('mirror_assign',{...scope,required:!required});
+          label();
+          status.textContent=required?'أُسند التأمل للشعبة.':'أصبح التأمل اختياريًا للشعبة.';
+        }catch{status.textContent='تعذّر حفظ تكليف التأمل.';}
+        finally{control.disabled=false;}
+      };
+    }
     current.querySelector('h3').focus();
     current.querySelector('[data-mirror=back]').onclick=()=>{grid.hidden=false;filters.hidden=false;draw();grid.querySelector('button')?.focus()};
     const printButton=current.querySelector('[data-mirror=lesson-print]');
@@ -93,7 +114,13 @@ function mountMirror(root,{rpc,teacher=false,report=null}){
       current.querySelector('button').onclick=()=>{current.replaceChildren();void load()};
     }
   }
-  void load();
+  const loadedList=load();
+  return async id=>{
+    await loadedList;
+    const lesson=lessons.find(l=>l.id===id);
+    if(!lesson)throw new Error('الدرس غير متاح.');
+    lessonView(lesson);
+  };
 }
 
 export {mountMirror};

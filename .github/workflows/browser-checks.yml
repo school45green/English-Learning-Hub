@@ -15,8 +15,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install testing browser
         run: |
-          npm install --prefix "$RUNNER_TEMP/hub-browser" playwright@1.58.2
+          npm install --prefix "$RUNNER_TEMP/hub-browser" playwright@1.58.2 @electric-sql/pglite@0.3.15
           "$RUNNER_TEMP/hub-browser/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Verify journey aggregation and privacy in PostgreSQL
+        run: JOURNEY_PGLITE="$RUNNER_TEMP/hub-browser/node_modules/@electric-sql/pglite/dist/index.js" node tests/journey-db.mjs
       - name: Test desktop and mobile against fictional records
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/hub-server.log" 2>&1 &
@@ -79,6 +81,14 @@ jobs:
                 })
               }),
               rpc: async (name, args) => {
+                if(name==='hub_excellence_journey'){
+                  const journey={total:2,done:1,working:1,remaining:1,percent:50,sections:{practice:{total:2,done:1,percent:50}},
+                    tasks:[{section:'practice',ref:'test',title:'Practice quiz',state:'working',actionable:true,anchor:'activity'}],
+                    awards:[{level:0,date:'2026-12-01T08:00:00Z'},{level:25,date:'2026-12-01T08:00:00Z'},{level:50,date:'2026-12-01T08:00:00Z'},{level:100,date:'2026-12-01T08:00:00Z'}]};
+                  if(args.p_action==='staff')return {data:[{...journey,id:'s2',name:'أمل تجربة',group:'c1',group_name:'Class A',grade:'أول ثانوي'}]};
+                  if(args.p_action==='mirror_status')return {data:false};
+                  return {data:journey};
+                }
                 if(name==='hub_unit1_remedial'){
                   const op=args.p_action,d=args.p_data;
                   if(op==='teacher')return {data:{state:planState,content:remedialContent,revision:0,classes:['c1'],pupils:[],rows:[remedialRow]}};
@@ -379,6 +389,11 @@ jobs:
               const familyReport=page.locator('#familyData');
               await familyReport.getByRole('heading',{name:/أهلًا بكِ، شريكتنا/}).waitFor();
               await familyReport.getByText('فصل وهمي',{exact:true}).waitFor();
+              const familyJourney=familyReport.locator('#familyJourney');
+              await familyJourney.locator('.journey-percent').getByText('50٪',{exact:true}).waitFor();
+              await familyJourney.getByText('المهام المتبقية (1)',{exact:true}).click();
+              await familyJourney.getByText('Practice quiz',{exact:true}).waitFor();
+              assert.equal(await familyJourney.getByRole('button',{name:'انتقلي للمهمة'}).count(),0);
               await familyReport.getByRole('button',{name:/نتائج الاختبارات/}).click();
               await familyReport.getByText('اختبار الأسرة التجريبي',{exact:true}).waitFor();
               await familyReport.locator('[data-section-back]').click();
@@ -416,6 +431,17 @@ jobs:
               const studentTones=await page.locator('#secureBody [data-section-board] .tile').evaluateAll(tiles=>tiles.map(tile=>tile.dataset.hubTone));
               assert.equal(new Set(studentTones).size,8);
               const studentDaily=page.locator('#studentDailyHeart');
+              const studentJourney=page.locator('#studentJourney');
+              await studentJourney.locator('.journey-percent').getByText('50٪',{exact:true}).waitFor();
+              assert.equal(await studentJourney.locator('canvas').count(),1);
+              const certificate=page.waitForEvent('download');
+              await studentJourney.getByRole('button',{name:'تحميل شهادة ملكة الإنجاز'}).click();
+              assert.equal((await certificate).suggestedFilename(),'Journey-to-Excellence-Certificate.png');
+              await studentJourney.getByText('المهام المتبقية (1)',{exact:true}).click();
+              await studentJourney.getByRole('button',{name:'انتقلي للمهمة'}).click();
+              await page.locator('#myActivities').getByText('Practice quiz',{exact:true}).waitFor();
+              assert.equal(await studentJourney.isVisible(),false);
+              await page.locator('#secureBody [data-section-back]').click();
               assert.match(await studentDaily.getByRole('heading').innerText(),/^مرحبًا طالبة 🌷$/);
               await studentDaily.getByText('بكل حب، معلمتك حكيمة المطيري',{exact:true}).waitFor();
               assert.equal(await page.evaluate(()=>document.querySelector('#studentDailyHeart').getBoundingClientRect().bottom
@@ -441,6 +467,14 @@ jobs:
               await home();
               await page.goto('http://127.0.0.1:8765/?teacher=1');
               await page.locator('#secureToggle').click();
+              await page.locator('#teacherNav').getByRole('button',{name:/نظرة عامة/}).click();
+              const teacherJourney=page.locator('#teacherJourney');
+              await teacherJourney.locator('summary').click();
+              await teacherJourney.getByRole('searchbox',{name:'بحث باسم الطالبة'}).fill('امل');
+              await teacherJourney.locator('[data-journey-table]').getByText('أمل تجربة',{exact:true}).waitFor();
+              await teacherJourney.locator('[data-journey-detail] select').selectOption('s2');
+              await teacherJourney.getByText('Practice quiz',{exact:true}).waitFor();
+              await page.locator('#teacherBack').click();
               const heartTile=page.locator('#teacherNav').getByRole('button',{name:/من القلب إلى القلب/});
               await heartTile.getByText('💌 2 غير مقروءة',{exact:true}).waitFor();
               await heartTile.click();

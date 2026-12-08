@@ -70,6 +70,7 @@ function chime(audio){
 export function workbookLink(book,options){
   const entry=document.createElement('button');
   entry.type='button';entry.className='tile';entry.textContent='🛍️ '+workbookTitle;
+  entry.dataset.journeyBook=book.id;
   entry.onclick=()=>openWorkbook(book,options,entry);
   return entry;
 }
@@ -251,4 +252,8 @@ function openWorkbook(book,{rpc,teacher=false,classes=[],students=[]},entry){
     };
   }
   home();
+  const initial=entry.dataset.journeyLesson;
+  delete entry.dataset.journeyLesson;
+  const selected=initial?lessons.findIndex(l=>l.id===initial):-1;
+  if(selected>=0)view.querySelector('[data-lesson="'+selected+'"]').click();
 }

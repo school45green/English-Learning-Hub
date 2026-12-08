@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Learning Hub</title><link rel="stylesheet" href="./assets/unit1-remedial.css"><link rel="stylesheet" href="./assets/digital-stars.css"><link rel="stylesheet" href="./assets/heart.css"><link rel="stylesheet" href="./assets/family.css"><link rel="stylesheet" href="./assets/interior.css?v=20261207-tables"><link rel="stylesheet" href="./assets/workbook.css"><style>
+<!doctype html><html lang="ar" dir="rtl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Learning Hub</title><link rel="stylesheet" href="./assets/journey.css"><link rel="stylesheet" href="./assets/unit1-remedial.css"><link rel="stylesheet" href="./assets/digital-stars.css"><link rel="stylesheet" href="./assets/heart.css"><link rel="stylesheet" href="./assets/family.css"><link rel="stylesheet" href="./assets/interior.css?v=20261207-tables"><link rel="stylesheet" href="./assets/workbook.css"><style>
 :root{font-family:system-ui,'Segoe UI',sans-serif;color:#163e39;background:#f7f7f3}*{box-sizing:border-box}body{margin:0}header{background:linear-gradient(115deg,#104e46,#237b70 60%,#ab8a44);color:white;padding:35px 20px 55px;text-align:center}header h1{font-family:Georgia,serif;font-size:clamp(26px,5vw,43px);margin:8px}header p{opacity:.9}.wrap{max-width:1120px;margin:-30px auto 50px;padding:0 18px}.panel{background:white;border-radius:22px;box-shadow:0 12px 35px #1d3c3214;padding:22px;margin-bottom:22px}.nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.tile{cursor:pointer;border:1px solid #ffffffaa;border-radius:18px;padding:22px 16px;min-height:108px;text-align:right;color:#173a35;box-shadow:0 6px 16px #122e2610;transition:transform .15s}.tile:hover{transform:translateY(-3px)}.tile .emoji{font-size:28px;display:block;margin-bottom:8px}.tile b{font-size:16px}.tile:nth-child(6n+1){background:#dcf1e9}.tile:nth-child(6n+2){background:#e6e9ff}.tile:nth-child(6n+3){background:#dff1ff}.tile:nth-child(6n+4){background:#fce5ee}.tile:nth-child(6n+5){background:#fff0cb}.tile:nth-child(6n){background:#eae4ff}.tag{display:inline-block;background:#fff3d0;color:#755719;padding:7px 13px;border-radius:20px;font-size:13px;font-weight:700}button,input,select,textarea{font:inherit}button.action{border:0;background:#176b5e;color:white;padding:11px 17px;border-radius:12px;cursor:pointer;margin:5px 0}button.secondary{background:#eee;color:#24463d}input,select,textarea{padding:11px;border:1px solid #cbd8d4;border-radius:10px;max-width:100%;margin:5px}textarea{width:100%;min-height:85px}h2{margin:0 0 14px}h3{margin:18px 0 8px}.muted{color:#65736d}.hidden{display:none}.flex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.notice{background:#fff8df;padding:15px;border-radius:12px;border:1px solid #e7d9a8;margin:14px 0}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:11px;border-bottom:1px solid #eee;text-align:right}.scroll{overflow:auto}.quiz-option{display:block;padding:10px;background:#f4f8f7;border-radius:10px;margin:8px 0;cursor:pointer}footer{text-align:center;color:#697b74;padding:25px}@media(max-width:500px){header{padding-top:24px}.nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tile{padding:15px 11px;min-height:104px}.tile b{font-size:13px}.panel{padding:16px}.wrap{padding:0 11px}}
 .secure-field{width:min(100%,460px);display:block}.secure-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.secure-card{background:#f4f9f6;border:1px solid #deebe5;border-radius:14px;padding:16px;margin:10px 0}.secure-card h3{margin:0 0 10px}.secure-card input,.secure-card select{width:100%;margin:6px 0}#honorPupilChoices{max-block-size:20rem;overflow:auto}#honorPupilChoices label{display:flex;align-items:center;gap:8px;min-block-size:44px}#honorPupilChoices input{width:auto;margin:0;flex:none}.secure-card label{display:block}.error{color:#a32929}.success{color:#126345}.secure-table{overflow:auto}.secure-table table{min-width:430px}@media(max-width:500px){.secure-grid{grid-template-columns:1fr}}
 .report-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(75px,32%) 3em;gap:.5rem;align-items:center;margin:.45rem 0}
@@ -91,13 +91,14 @@ function show(i){shell(i,`<p class="notice">${tourDescriptions[i]}</p>`)}
 import {saveStudentSession,readStudentSession,clearStudentSession} from "./assets/student-session.js";
 import {familyHero,familyFooter,togetherSection,familyMailSection,mountFamilyMail,mountTeacherFamilyMail,familyTeacherBadge} from "./assets/family.js";
 import {mountStudentHeart,mountTeacherHeart,heartTeacherBadge} from "./assets/heart.js";
-import {mountOfficialExams} from "./assets/official-exams.js?v=20261207-class-tables";
+import {mountOfficialExams} from "./assets/official-exams.js?v=20261208-journey";
+import {journeyCard,journeyReport} from "./assets/journey.js";
 import {mountStudentRemedial,mountTeacherRemedial,mountRemedialReadOnly} from "./assets/unit1-remedial.js";
 import {byStudentName,groupLabel,groupOptions,matchesStudent,mountGroupTable,tableMarkup} from "./assets/teacher-tables.js";
 import {mountPublicStars,mountTeacherStars,mountFamilyStars} from "./assets/digital-stars.js";
-import {workbookLink,workbookReport} from "./assets/workbook.js?v=20261207-class-tables";
-import {mountMirror} from "./assets/learning-mirror.js?v=20261205-class";
-import {mountFluency,progressView} from "./assets/fluency.js?v=20261207-class-tables";
+import {workbookLink,workbookReport} from "./assets/workbook.js?v=20261208-journey";
+import {mountMirror} from "./assets/learning-mirror.js?v=20261208-journey";
+import {mountFluency,progressView} from "./assets/fluency.js?v=20261208-journey";
 import {downloadWorkbook,printPrivateTable} from "./assets/spreadsheet.js";
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
 const supabaseUrl='https://htnfjgstpsooejskffqu.supabase.co';
@@ -126,7 +127,7 @@ function sectionPanel(title,body){
   const tone=interiorTone(title);
   return `<section class="hub-interior hub-section" data-hub-tone="${tone}" data-section-panel hidden><h3 class="hub-section-title" tabindex="-1"${interiorArt(tone)}>${safe(title)}</h3>${body}</section>`;
 }
-function installSectionBoard(root,restore=null,outerBack=null){
+function installSectionBoard(root,restore=null,outerBack=null,profileChanged=null){
   const grid=root.querySelector('[data-section-board]');
   const back=root.querySelector('[data-section-back]');
   const panels=[...root.querySelectorAll('[data-section-panel]')];
@@ -136,6 +137,7 @@ function installSectionBoard(root,restore=null,outerBack=null){
     if(outerBack)outerBack.hidden=index!==null;
     panels.forEach((panel,i)=>panel.hidden=i!==index);
     root.dataset.activeSection=index??'';
+    profileChanged?.(index);
     if(focus)moveToPage(index===null?grid.querySelector('.tile'):panels[index].querySelector('h3'));
   }
   grid.onclick=e=>{
@@ -169,6 +171,7 @@ const heartRpc=token=>(p_action,p_data={})=>checked(client.rpc('hub_heart',{p_ac
 const examRpc=token=>(p_action,p_exam=null,p_data={})=>checked(client.rpc('hub_official_exam',{p_action,p_exam,p_data,p_token:token??null}));
 async function checked(query){const {data,error}=await query;if(error)throw error;return data}
 const remedialRpc=({token=null,...access}={})=>(action,values={})=>checked(client.rpc("hub_unit1_remedial",{p_action:action,p_data:{...access,...values},p_token:token}));
+const journeyRpc=({token=null,...access}={})=>(p_action,p_data={})=>checked(client.rpc("hub_excellence_journey",{p_action,p_data:{...access,...p_data},p_token:token}));
 const starRpc=(name,args)=>checked(client.rpc(name,args));
 const refreshPublicStars=mountPublicStars($('publicStars'),starRpc);
 async function rows(table,columns){
@@ -311,13 +314,19 @@ async function studentWorkbooks(root,code){
       unit.append(label('Unit '+book.unit),workbookLink(book,options));
       byCourse.get(book.course).append(unit);
     }
+    return (book,lesson)=>{
+      const entry=root.querySelector('[data-journey-book="'+CSS.escape(book)+'"]');
+      if(!entry)throw new Error('الملزمة غير متاحة.');
+      entry.dataset.journeyLesson=lesson;
+      entry.click();
+    };
   }catch(error){if(root.isConnected)root.textContent='تعذّر تحميل الملزمة: '+error.message}
 }
 function mirror(root,code,teacher=false){
-  mountMirror(root,{teacher,rpc:(p_op,p_data)=>checked(client.rpc(teacher?'mirror_portal':'hub_learning_mirror',{p_op,p_data,p_token:code?.token??null}))});
+  return mountMirror(root,{teacher,journey:teacher?journeyRpc():null,rpc:(p_op,p_data)=>checked(client.rpc(teacher?'mirror_portal':'hub_learning_mirror',{p_op,p_data,p_token:code?.token??null}))});
 }
 function fluency(root,code,teacher=false,classes=[],students=[]){
-  mountFluency(root,{teacher,classes,students,readFile:readLearningFile,
+  return mountFluency(root,{teacher,classes,students,readFile:readLearningFile,
     rpc:(p_op,p_data)=>checked(client.rpc('hub_fluency',{p_op,p_data,p_token:code?.token??null}))});
 }
 async function readLearningFile(file){
@@ -365,6 +374,7 @@ async function renderLearningTasks(code,version){
     for(const plan of data.plans){
       const section=document.createElement('section');
       section.className='secure-card';
+      section.dataset.journeyPlan=plan.id;
       const finished=plan.tasks.filter(task=>task.reviewed).length;
       section.innerHTML='<h3>'+safe(plan.title)+'</h3><p>الوحدة '+safe(plan.unit)+' · '+safe(plan.skill)+' · تم تقييم '+finished+' من '+plan.tasks.length+'</p>';
       const daily=new Map();
@@ -586,7 +596,8 @@ async function teacherLoad(refresh=false){
   switch(current){
     case 0:
       body=`<div class="secure-grid">${card('الفصول',classes.length)}${card('الطالبات النشطات',students.filter(x=>x.active).length)}${card('الأنشطة',activities.length)}${card('التسليمات',submissions.length)}</div>`+
-      card('المتابعة حسب النشاط','<div id="classActivityOverview"></div>');
+      card('المتابعة حسب النشاط','<div id="classActivityOverview"></div>')+
+      card('رحلة التميز','<details id="teacherJourney"><summary>متابعة رحلة التميز</summary><div></div></details>');
       break;
     case 1: {
       const gradeChoices='<option>أول ثانوي</option><option>ثالث ثانوي</option>';
@@ -657,6 +668,9 @@ async function teacherLoad(refresh=false){
   }
   const focusTitle=document.activeElement?.id==='teacherSectionTitle';
   showTeacherSection(body);
+  if($('teacherJourney'))$('teacherJourney').ontoggle=e=>{
+    if(e.currentTarget.open)void journeyReport(e.currentTarget.lastElementChild,journeyRpc(),{allowExport:true});
+  };
   if($('classActivityOverview')){
     const root=$('classActivityOverview');
     root.innerHTML='<div class="table-filters"><label>الشعبة <select>'+groupOptions(groups)+'</select></label></div><div data-rows></div>';
@@ -1275,6 +1289,7 @@ function renderLead(root,role,report,logout,access){
       ];
       panels.push(['🌟','آفاق الطلاقة','<div id="adminFluency"></div>'],['🪞','التأمل الذاتي | مرآة التعلم','<div id="adminMirror"></div>']);
       panels[2][2]+='<div id="leadUnit1Remedial"></div>';
+      panels.push(['🏆','متابعة رحلة التميز','<div id="leadJourney"></div>']);
       panels.push(['🛍️','تقارير الملزمة التفاعلية','<div id="adminWorkbooks"></div>']);
       root.innerHTML='<h2>لوحة '+leadNames[role]+'</h2><p>للاطلاع فقط</p>'+sectionMenu(panels)+panels.map(([,name,body])=>sectionPanel(name,body)).join('')+'<button class="action secondary" id="leadExit">تسجيل الخروج</button>';
       installSectionBoard(root);
@@ -1282,6 +1297,7 @@ function renderLead(root,role,report,logout,access){
       $('adminFluency').append(progressView(report.fluency));
       mountMirror($('adminMirror'),{report:report.mirror||[]});
       void mountRemedialReadOnly($('leadUnit1Remedial'),remedialRpc(access),true);
+      void journeyReport($('leadJourney'),journeyRpc(access));
       $('leadExit').onclick=logout;
       moveToPage();
 }
@@ -1355,7 +1371,8 @@ async function adminLoad(){
   $('secureBody').innerHTML=table(['الفصول','الطالبات النشطات','الأنشطة المنشورة','التسليمات'],[[summary.classes,summary.students,summary.activities,summary.submissions]])+
     card('إحصائيات الفصول',table(['الفصل','المقرر','الطالبات النشطات','التسليمات','الخطط المكتملة','إجمالي الخطط'],
       (summary.class_totals||[]).map(x=>[x.name,x.course,x.students,x.submissions,x.completed_plans,x.plans])))+
-    '<div id="staffUnit1Remedial"></div>';
+    '<div id="staffUnit1Remedial"></div><div id="staffJourney"></div>';
+  void journeyReport($('staffJourney'),journeyRpc());
   void mountRemedialReadOnly($('staffUnit1Remedial'),remedialRpc(),true);
 }
 async function studentLoad(code=null,dashboard=null){
@@ -1373,22 +1390,27 @@ const restore=root.dataset.activeSection ? Number(root.dataset.activeSection) : 
 delete root.dataset.hubTone;
 $('secureTitle').textContent='🌸 بوابة الطالبة';
 const pages=[['📝','أنشطتي'],['📊','درجاتي'],['📚','مكتبة الوحدات'],['🎯','خططي التعليمية'],['🏆','التكريم'],sections[15],sections[16],heartSection];
-root.innerHTML='<div class="heart-welcome" id="studentDailyHeart"></div>'+
+root.innerHTML='<div class="heart-welcome" id="studentDailyHeart"></div><div id="studentJourney"></div>'+
 sectionMenu(pages)+sectionPanel(pages[0][1],'<p id="studentActivityStatus" role="status"></p><div id="studentOfficialExams"></div><div id="myActivities"></div>')+
 sectionPanel(pages[1][1],'<div id="myResults"></div>')+
 sectionPanel(pages[2][1],'<div id="studentWorkbooks"></div>'+table(['الوحدة','النشاط','المهارة'],[...activities].sort((a,b)=>(a.unit??0)-(b.unit??0)).map(a=>[a.unit,a.title,a.skill])))+
 sectionPanel(pages[3][1],'<div id="studentUnit1Remedial" hidden></div>'+['remedial','enrichment'].map(kind=>card(kind==='remedial'?'خططي العلاجية':'خططي الإثرائية',
 table(['الخطة','التعليمات','الموعد','الحالة'],(data.plans||[]).filter(x=>x.kind===kind).map(x=>[x.title,x.instructions,x.due_on,x.completed?'مكتملة':'قيد التنفيذ'])))).join('')+'<div id="myLearning"></div>')+
-sectionPanel(pages[4][1],'<div id="myHonorDetails">جارٍ التحميل…</div>')+sectionPanel(pages[5][1],'<div id="studentFluency"></div>')+sectionPanel(pages[6][1],'<div id="studentMirror"></div>')+sectionPanel(pages[7][1],'<div id="studentHeart"></div>');
-void studentWorkbooks($('studentWorkbooks'),code);
-mirror($('studentMirror'),code);
-fluency($('studentFluency'),code);
-installSectionBoard(root,restore,$('closeSecure'));
+sectionPanel(pages[4][1],'<div id="studentJourneyAwards"></div><div id="myHonorDetails">جارٍ التحميل…</div>')+sectionPanel(pages[5][1],'<div id="studentFluency"></div>')+sectionPanel(pages[6][1],'<div id="studentMirror"></div>')+sectionPanel(pages[7][1],'<div id="studentHeart"></div>');
+const bookRoute=studentWorkbooks($('studentWorkbooks'),code);
+const mirrorRoute=mirror($('studentMirror'),code);
+const fluencyRoute=fluency($('studentFluency'),code);
+let refreshJourney;
+const journeyRoot=$('studentJourney');
+installSectionBoard(root,restore,$('closeSecure'),index=>{
+  journeyRoot.hidden=index!==null;
+  if(index===null)void refreshJourney?.();
+});
 mountStudentHeart($('studentDailyHeart'),$('studentHeart'),heartRpc(code?.token),student,()=>{
   root.querySelector('[data-section-board] [data-section="7"]').click();
 });
-mountOfficialExams($('studentOfficialExams'),examRpc(code?.token));
-for(const a of activities){const box=document.createElement('div');box.className='secure-card';const title=document.createElement('h3');title.dir='auto';title.textContent=a.title||'نشاط';box.append(title);if(a.resource)box.append(resourceButton('units',a.id,code));const form=document.createElement('form');const questions=Array.isArray(a.questions)?a.questions:(Array.isArray(a.answer_key?.questions)?a.answer_key.questions:[]);if(a.attempts_used>=a.max_attempts){box.append('اكتملت المحاولات المتاحة.');$('myActivities').append(box);continue}if(!questions.length){const p=document.createElement('p');p.textContent='لا توجد أسئلة متاحة لهذا النشاط حاليًا.';box.append(p);$('myActivities').append(box);continue}questions.forEach((q,i)=>{const field=document.createElement('fieldset');const legend=document.createElement('legend');legend.dir='auto';legend.textContent=q.question||q.prompt||'Question '+(i+1);field.append(legend);(q.options||q.choices||[]).forEach((opt,j)=>{const lab=document.createElement('label');lab.className='quiz-option';lab.dir='auto';const input=document.createElement('input');input.type='radio';input.name='q'+i;input.value=String(j);input.required=true;input.checked=a.draft?.[q.id]===opt;lab.append(input,document.createTextNode(' '+(typeof opt==='string'?opt:opt.text||String(opt))));field.append(lab)});form.append(field)});const btn=document.createElement('button');btn.className='action';btn.textContent='تسليم النشاط';form.append(btn);const status=document.createElement('p');
+const examRoute=mountOfficialExams($('studentOfficialExams'),examRpc(code?.token));
+for(const a of activities){const box=document.createElement('div');box.className='secure-card';box.dataset.journeyActivity=a.id;const title=document.createElement('h3');title.dir='auto';title.textContent=a.title||'نشاط';box.append(title);if(a.resource)box.append(resourceButton('units',a.id,code));const form=document.createElement('form');const questions=Array.isArray(a.questions)?a.questions:(Array.isArray(a.answer_key?.questions)?a.answer_key.questions:[]);if(a.attempts_used>=a.max_attempts){box.append('اكتملت المحاولات المتاحة.');$('myActivities').append(box);continue}if(!questions.length){const p=document.createElement('p');p.textContent='لا توجد أسئلة متاحة لهذا النشاط حاليًا.';box.append(p);$('myActivities').append(box);continue}questions.forEach((q,i)=>{const field=document.createElement('fieldset');const legend=document.createElement('legend');legend.dir='auto';legend.textContent=q.question||q.prompt||'Question '+(i+1);field.append(legend);(q.options||q.choices||[]).forEach((opt,j)=>{const lab=document.createElement('label');lab.className='quiz-option';lab.dir='auto';const input=document.createElement('input');input.type='radio';input.name='q'+i;input.value=String(j);input.required=true;input.checked=a.draft?.[q.id]===opt;lab.append(input,document.createTextNode(' '+(typeof opt==='string'?opt:opt.text||String(opt))));field.append(lab)});form.append(field)});const btn=document.createElement('button');btn.className='action';btn.textContent='تسليم النشاط';form.append(btn);const status=document.createElement('p');
 let revision=a.draft_revision??0;
 let save=Promise.resolve();
 let submitting=false;
@@ -1410,7 +1432,22 @@ form.onsubmit=async e=>{e.preventDefault();if(submitting)return;submitting=true;
 }).catch(error=>{if(version===viewVersion)box.append(document.createTextNode(error.message))})};box.append(form,status);$('myActivities').append(box)}
 $('myResults').innerHTML=results.length?results.map(r=>`<p>${safe(r.activity||r.title||'نشاط')} — <b>${safe(r.score)} / ${safe(r.max_score)}</b></p>`).join(''):'<p>لا توجد درجات مسجلة.</p>';
 mountStudentRemedial($('studentUnit1Remedial'),remedialRpc({token:code?.token}),student.name||student.full_name||'');
-void renderLearningTasks(code,version);
+const learningLoaded=renderLearningTasks(code,version);
+const route=async task=>{
+  const indices={activity:0,exam:0,plan:3,unit1:3,workbook:2,fluency:5,mirror:6};
+  const type=['activity','exam','plan','unit1','mirror'].includes(task.anchor)?task.anchor:task.section;
+  root.querySelector('[data-section-board] [data-section="'+indices[type]+'"]').click();
+  if(type==='exam'){await examRoute(task.ref);return;}
+  if(type==='workbook'){const showBook=await bookRoute;showBook(task.anchor,task.ref);return;}
+  if(type==='fluency'){await fluencyRoute(task);return;}
+  if(type==='mirror'){await mirrorRoute(task.ref);return;}
+  if(type==='plan')await learningLoaded;
+  const node=type==='unit1'?$('studentUnit1Remedial'):root.querySelector(
+    '[data-journey-'+type+'="'+CSS.escape(task.ref)+'"]');
+  if(!node)throw new Error('المهمة غير متاحة.');
+  const heading=node.querySelector('h3')||node;heading.tabIndex=-1;heading.focus({preventScroll:true});node.scrollIntoView({block:'start',behavior:'auto'});
+};
+refreshJourney=journeyCard(journeyRoot,{rpc:journeyRpc({token:code?.token}),name:student.name||student.full_name||'',navigate:route,awardsRoot:$('studentJourneyAwards')});
 }
 let familyInvite='';
 function readFamilyInvite(){
@@ -1455,7 +1492,7 @@ function renderFamilyDashboard(root,data,rpc,legacy=false,access){
   const metrics=`<div class="family-stats"><div><strong>${average}</strong>متوسط النتائج المعتمدة</div>
     <div><strong>${activities.filter(x=>x.submitted).length} / ${activities.length}</strong>الأنشطة المسلّمة</div>
     <div><strong>${plans.filter(x=>x.completed).length} / ${plans.length}</strong>الخطط المكتملة</div></div>`;
-  root.innerHTML=familyHero(data.student)+sectionMenu(pages)+
+  root.innerHTML=familyHero(data.student)+'<div id="familyJourney"></div>'+sectionMenu(pages)+
     sectionPanel(pages[0][1],metrics+'<h4>الواجبات والأنشطة</h4>'+
       table(['النشاط','الوحدة','المهارة','التسليم'],activities.map(x=>[x.title,x.unit_no,x.skill,x.submitted?'سُلّم':'لم يُسلّم'])))+
     sectionPanel(pages[1][1],table(['النشاط','الدرجة','من','التاريخ'],results.map(x=>[x.title,x.score,x.max_score,reportDate(x.submitted_at)])))+
@@ -1472,7 +1509,12 @@ function renderFamilyDashboard(root,data,rpc,legacy=false,access){
     familyFooter+'<button class="action secondary" id="exitFamily">تسجيل الخروج</button>';
   $('familyWorkbooks')?.append(workbookReport(data.workbook));
   $('familyFluency').append(progressView(data.fluency));
-  installSectionBoard(root);
+  const journeyRoot=$('familyJourney');
+  const refreshJourney=journeyCard(journeyRoot,{rpc:journeyRpc(access),name:data.student.name,family:true});
+  installSectionBoard(root,null,null,index=>{
+    journeyRoot.hidden=index!==null;
+    if(index===null)void refreshJourney?.();
+  });
   mountFamilyMail($('familyMailbox'),rpc,data.student,root.querySelector('[data-section="5"]'),root.querySelector('[data-family-notify]'));
   void mountRemedialReadOnly($('familyUnit1Remedial'),remedialRpc(access));
 }

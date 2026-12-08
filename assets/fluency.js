@@ -145,6 +145,14 @@ function mountFluency(root,{rpc,teacher=false,classes=[],students=[],readFile}){
       }
     }catch(error){note.textContent=error.message;b.disabled=false}
   };
+  return async ({ref,anchor})=>{
+    skill=anchor;
+    await list();
+    const task=items.find(item=>item.id===ref);
+    if(!task)throw new Error('التدريب غير متاح.');
+    exercise(task,false);
+    out.querySelector('h3')?.scrollIntoView({block:'start'});
+  };
 }
 
 export {mountFluency,progressView};
