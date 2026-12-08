@@ -566,9 +566,16 @@ async function teacherLoad(refresh=false){
       form('completePlan',select('id','الخطة',options(plans.filter(x=>x.kind===kind&&!x.completed),x=>studentName(x.student_id)+' — '+x.title)),'تسجيل الإنجاز')+
       '<div id="learningReviews"><p>جارٍ تحميل سجل التقييم.</p></div>');
   };
+  const activityBookHonors=current===10;
   const honorItems=honors.filter(x=>x.category===current);
+  const honorRoster=activityBookHonors?
+    '<div class="flex">'+select('honorGrade','المرحلة','<option value="Mega Goal 1">الأول الثانوي</option><option value="Mega Goal 3">الثالث الثانوي</option>')+
+      '<label>الشعبة<select name="honorGroup" required disabled><option value="">اختاري المرحلة أولًا</option></select></label></div>'+
+      '<fieldset><legend>الطالبات المرشحات للتكريم</legend><div id="honorPupilChoices" style="max-block-size:20rem;overflow:auto"></div>'+
+      '<p id="honorPupilCount" role="status">اختاري المرحلة والشعبة لعرض الطالبات.</p></fieldset>':
+    select('student_id','الطالبة',activeOptions);
   const honorsSection=()=>card(sections[current][1],
-    form('newHonor',select('student_id','الطالبة',activeOptions)+fields('title','العنوان','maxlength="160"')+fields('week_start','تاريخ الأسبوع','type="date" value="'+today+'"')+'<label>وصف الإنجاز أو نص العمل <textarea name="description" maxlength="4000"></textarea></label>','اعتماد وإتاحة للطالبة والأسرة')+
+    form('newHonor',honorRoster+fields('title','العنوان','maxlength="160"')+fields('week_start','تاريخ الأسبوع','type="date" value="'+today+'"')+'<label>وصف الإنجاز أو نص العمل <textarea name="description" maxlength="4000"></textarea></label>','اعتماد وإتاحة للطالبة والأسرة')+
     '<label>تصفية حسب الفصل<select id="honorClass"><option value="">كل الفصول</option>'+classOptions+'</select></label><div id="honorRows"></div>'+
     form('archiveHonor',select('id','التكريم',options(honorItems.filter(x=>!x.archived_at),x=>studentName(x.student_id)+' — '+x.title)),'أرشفة التكريم')+
     form('restoreHonor',select('id','التكريم المؤرشف',options(honorItems.filter(x=>x.archived_at),x=>studentName(x.student_id)+' — '+x.title)),'استعادة التكريم')+
@@ -1016,7 +1023,53 @@ async function teacherLoad(refresh=false){
     await checked(client.rpc('hub_attach_honor',{p_honor:id,...uploaded}));
   });
   bind('completePlan',({id})=>checked(client.from('hub_plans').update({completed:true}).eq('id',id)));
-  bind('newHonor',data=>checked(client.from('honors').insert({...data,category:current,public_visible:false})));
+  if(activityBookHonors){
+    const target=$('newHonor');
+    const grade=target.elements.honorGrade,group=target.elements.honorGroup;
+    const choices=$('honorPupilChoices'),count=$('honorPupilCount');
+    let roster=[];
+    const studentIds=()=>new FormData(target).getAll('student_id');
+    function renderSelection(){
+      const selected=studentIds().length;
+      target.querySelector('button').disabled=selected===0;
+      count.textContent=roster.length?'المحددات '+selected+' من '+roster.length:
+        (group.value?'لا توجد طالبات نشطات في هذه الشعبة.':'اختاري المرحلة والشعبة لعرض الطالبات.');
+    }
+    function renderPupils(){
+      roster=group.value?students.filter(s=>s.active&&s.class_id===group.value)
+        .sort((a,b)=>byStudentName(a.full_name,b.full_name)):[];
+      choices.innerHTML=roster.map(s=>`<label><input type="checkbox" name="student_id" value="${safe(s.id)}"> ${safe(s.full_name)}</label>`).join('');
+      renderSelection();
+    }
+    grade.onchange=()=>{
+      const eligible=groups.filter(c=>c.course===grade.value).sort((a,b)=>byStudentName(groupLabel(a.name),groupLabel(b.name)));
+      group.innerHTML='<option value="">'+(grade.value?'اختاري الشعبة':'اختاري المرحلة أولًا')+'</option>'+options(eligible,c=>groupLabel(c.name));
+      group.disabled=!grade.value;
+      renderPupils();
+    };
+    group.onchange=renderPupils;
+    choices.onchange=renderSelection;
+    renderPupils();
+    bind('newHonor',async ({title,week_start,description})=>{
+      const allowed=new Set(roster.map(s=>s.id));
+      const selected=[...new Set(studentIds())].filter(id=>allowed.has(id));
+      if(!selected.length)throw new Error('اختاري طالبة واحدة على الأقل.');
+      grade.disabled=true;
+      group.disabled=true;
+      choices.closest('fieldset').disabled=true;
+      try{
+        await checked(client.from('honors').insert(selected.map(student_id=>({student_id,title,week_start,description,
+          category:current,public_visible:false}))));
+        return 'تم اعتماد التكريم لعدد '+selected.length+' من الطالبات.';
+      }finally{
+        grade.disabled=false;
+        group.disabled=false;
+        choices.closest('fieldset').disabled=false;
+      }
+    });
+  }else{
+    bind('newHonor',data=>checked(client.from('honors').insert({...data,category:current,public_visible:false})));
+  }
   bind('issueFamily',async ({id})=>{
     const result=await checked(client.rpc('hub_issue_family',{p_student_id:id}));
     if(!$('familyInvite'))return;
