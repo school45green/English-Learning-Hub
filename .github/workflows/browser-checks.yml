@@ -29,6 +29,7 @@ jobs:
           const seed=await readFile(process.env.GITHUB_WORKSPACE+'/supabase/migrations/20261207193000_unit1_remedial.sql','utf8');
           const unit1=JSON.parse(seed.split('$content$')[1]);
           const mock = `
+          const mockHonors=[{id:'old-honor',student_id:'s3',category:10,title:'تكريم سابق',week_start:'2026-12-01'}];
           const remedialContent=${JSON.stringify(unit1)};
           const publicQuestions=items=>items.map(({key,why,...item})=>item);
           const remedialRow={id:'s2',class_id:'c1',class_name:'Class A',name:'أمل تجربة',
@@ -57,11 +58,22 @@ jobs:
               },
               storage:{from:()=>({list:async()=>({data:[{name:'resource'}]})})},
               from: (table) => ({
+                insert: async data=>{
+                  if(table!=='honors'||!Array.isArray(data)||data.length!==2||
+                    data.map(h=>h.student_id).sort().join(',')!=='s1,s2'||
+                    data.some(h=>h.category!==10||h.public_visible!==false||h.title!=='تكريم دفعة اختبار'))
+                    return {error:{message:'بيانات التكريم الجماعي غير متوقعة'}};
+                  mockHonors.push(...data.map((h,i)=>({...h,id:'honor-'+i})));
+                  return {data:null};
+                },
                 select: () => ({
                   eq: () => ({maybeSingle: async () => ({data:{role:'teacher'}})}),
                   order: () => ({range: async () => ({data:({
-                    school_classes:[{id:'c1',name:'Class A',course:'Mega Goal 1'},{id:'c2',name:'Class B',course:'Mega Goal 3'}],
-                    students:[{id:'s1',class_id:'c1',full_name:'ريم'},{id:'s2',class_id:'c1',full_name:'أمل'},{id:'s3',class_id:'c2',full_name:'هند'}],
+                    school_classes:[{id:'c1',name:'Class A',course:'Mega Goal 1'},{id:'c2',name:'Class B',course:'Mega Goal 3'},
+                      {id:'c3',name:'أول ثانوي ٢ — 1448',course:'Mega Goal 1'},{id:'c4',name:'ثالث ثانوي ٣ — 1448',course:'Mega Goal 3'}],
+                    students:[{id:'s1',class_id:'c1',full_name:'ريم',active:true},{id:'s2',class_id:'c1',full_name:'أمل',active:true},
+                      {id:'s3',class_id:'c2',full_name:'هند',active:true},{id:'s4',class_id:'c1',full_name:'غير نشطة',active:false}],
+                    honors:mockHonors,
                     activities:[{id:'act',title:'Reading practice',course:'Mega Goal 1',unit_no:2,kind:'worksheet',max_attempts:1,quiz_revision:0,skill:'Reading',activity_targets:[{class_id:'c1'}],activity_student_targets:[]}]
                   })[table]||[]})})
                 })
@@ -452,6 +464,36 @@ jobs:
               await parentMessage.getByRole('textbox',{name:'الرد على الأسرة'}).fill('رد تجريبي خاص للأسرة');
               await parentMessage.getByRole('button',{name:'إرسال الرد'}).click();
               await teacherMailbox.getByText('تم الحفظ.',{exact:true}).waitFor();
+              await page.locator('#teacherBack').click();
+              await page.locator('#teacherNav').getByRole('button',{name:/رائدات كتاب النشاط/}).click();
+              const honorForm=page.locator('#newHonor');
+              const honorGrade=honorForm.locator('select[name=honorGrade]');
+              const honorGroup=honorForm.locator('select[name=honorGroup]');
+              const honorSave=honorForm.getByRole('button',{name:'اعتماد وإتاحة للطالبة والأسرة'});
+              await honorGrade.waitFor();
+              assert.ok(await honorGroup.isDisabled());
+              assert.ok(await honorSave.isDisabled());
+              await honorGrade.selectOption('Mega Goal 1');
+              assert.deepEqual(await honorGroup.locator('option:not([value=""])').evaluateAll(opts=>opts.map(o=>o.value).sort()),['c1','c3']);
+              await honorGroup.selectOption('c1');
+              const candidates=honorForm.locator('#honorPupilChoices label');
+              assert.deepEqual((await candidates.allTextContents()).map(x=>x.trim()),['أمل','ريم']);
+              await honorForm.getByRole('checkbox',{name:'أمل',exact:true}).check();
+              assert.ok(await honorSave.isEnabled());
+              await honorGrade.selectOption('Mega Goal 3');
+              assert.deepEqual(await honorGroup.locator('option:not([value=""])').evaluateAll(opts=>opts.map(o=>o.value).sort()),['c2','c4']);
+              assert.equal(await candidates.count(),0);
+              await honorGroup.selectOption('c2');
+              assert.deepEqual((await candidates.allTextContents()).map(x=>x.trim()),['هند']);
+              await honorGrade.selectOption('Mega Goal 1');
+              await honorGroup.selectOption('c1');
+              await honorForm.getByRole('checkbox',{name:'أمل',exact:true}).check();
+              await honorForm.getByRole('checkbox',{name:'ريم',exact:true}).check();
+              await honorForm.getByLabel('العنوان').fill('تكريم دفعة اختبار');
+              await honorSave.click();
+              await page.locator('#teacherMsg').getByText('تم اعتماد التكريم لعدد 2 من الطالبات.',{exact:true}).waitFor();
+              assert.equal(await page.locator('#honorRows').getByText('تكريم دفعة اختبار',{exact:true}).count(),2);
+              assert.equal(await page.locator('#honorRows').getByText('تكريم سابق',{exact:true}).count(),1);
               await page.locator('#teacherBack').click();
               await page.locator('#teacherNav').getByRole('button',{name:/تدريبات تفاعلية/}).click();
               const examTracker=page.locator('#teacherOfficialExams');
@@ -860,7 +902,7 @@ jobs:
                 }
                 if(i===1){
                   const rows=page.locator('#rosterList tr td:first-child');
-                  assert.deepEqual(await rows.allTextContents(),['أمل','ريم']);
+                  assert.deepEqual(await rows.allTextContents(),['أمل','ريم','غير نشطة']);
                   await page.locator('#rosterSearch').fill('ريم');
                   assert.deepEqual(await rows.allTextContents(),['ريم']);
                   await page.locator('#exportRoster [name=id]').selectOption('c2');
