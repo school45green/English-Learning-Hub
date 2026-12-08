@@ -467,8 +467,8 @@ jobs:
               await page.locator('#teacherBack').click();
               await page.locator('#teacherNav').getByRole('button',{name:/رائدات كتاب النشاط/}).click();
               const honorForm=page.locator('#newHonor');
-              const honorGrade=honorForm.getByLabel('المرحلة');
-              const honorGroup=honorForm.getByLabel('الشعبة');
+              const honorGrade=honorForm.locator('select[name=honorGrade]');
+              const honorGroup=honorForm.locator('select[name=honorGroup]');
               const honorSave=honorForm.getByRole('button',{name:'اعتماد وإتاحة للطالبة والأسرة'});
               await honorGrade.waitFor();
               assert.ok(await honorGroup.isDisabled());
