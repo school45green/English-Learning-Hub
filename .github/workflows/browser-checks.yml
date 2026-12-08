@@ -390,7 +390,7 @@ jobs:
               await familyReport.getByRole('heading',{name:/أهلًا بكِ، شريكتنا/}).waitFor();
               await familyReport.getByText('فصل وهمي',{exact:true}).waitFor();
               const familyJourney=familyReport.locator('#familyJourney');
-              await familyJourney.getByText('50٪',{exact:true}).waitFor();
+              await familyJourney.locator('.journey-percent').getByText('50٪',{exact:true}).waitFor();
               await familyJourney.getByText('المهام المتبقية (1)',{exact:true}).click();
               await familyJourney.getByText('Practice quiz',{exact:true}).waitFor();
               assert.equal(await familyJourney.getByRole('button',{name:'انتقلي للمهمة'}).count(),0);
@@ -432,7 +432,7 @@ jobs:
               assert.equal(new Set(studentTones).size,8);
               const studentDaily=page.locator('#studentDailyHeart');
               const studentJourney=page.locator('#studentJourney');
-              await studentJourney.getByText('50٪',{exact:true}).waitFor();
+              await studentJourney.locator('.journey-percent').getByText('50٪',{exact:true}).waitFor();
               assert.equal(await studentJourney.locator('canvas').count(),1);
               const certificate=page.waitForEvent('download');
               await studentJourney.getByRole('button',{name:'تحميل شهادة ملكة الإنجاز'}).click();

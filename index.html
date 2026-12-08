@@ -1396,7 +1396,7 @@ sectionPanel(pages[1][1],'<div id="myResults"></div>')+
 sectionPanel(pages[2][1],'<div id="studentWorkbooks"></div>'+table(['الوحدة','النشاط','المهارة'],[...activities].sort((a,b)=>(a.unit??0)-(b.unit??0)).map(a=>[a.unit,a.title,a.skill])))+
 sectionPanel(pages[3][1],'<div id="studentUnit1Remedial" hidden></div>'+['remedial','enrichment'].map(kind=>card(kind==='remedial'?'خططي العلاجية':'خططي الإثرائية',
 table(['الخطة','التعليمات','الموعد','الحالة'],(data.plans||[]).filter(x=>x.kind===kind).map(x=>[x.title,x.instructions,x.due_on,x.completed?'مكتملة':'قيد التنفيذ'])))).join('')+'<div id="myLearning"></div>')+
-sectionPanel(pages[4][1],'<div id="myHonorDetails">جارٍ التحميل…</div>')+sectionPanel(pages[5][1],'<div id="studentFluency"></div>')+sectionPanel(pages[6][1],'<div id="studentMirror"></div>')+sectionPanel(pages[7][1],'<div id="studentHeart"></div>');
+sectionPanel(pages[4][1],'<div id="studentJourneyAwards"></div><div id="myHonorDetails">جارٍ التحميل…</div>')+sectionPanel(pages[5][1],'<div id="studentFluency"></div>')+sectionPanel(pages[6][1],'<div id="studentMirror"></div>')+sectionPanel(pages[7][1],'<div id="studentHeart"></div>');
 const bookRoute=studentWorkbooks($('studentWorkbooks'),code);
 const mirrorRoute=mirror($('studentMirror'),code);
 const fluencyRoute=fluency($('studentFluency'),code);
@@ -1447,7 +1447,7 @@ const route=async task=>{
   if(!node)throw new Error('المهمة غير متاحة.');
   const heading=node.querySelector('h3')||node;heading.tabIndex=-1;heading.focus({preventScroll:true});node.scrollIntoView({block:'start',behavior:'auto'});
 };
-refreshJourney=journeyCard(journeyRoot,{rpc:journeyRpc({token:code?.token}),name:student.name||student.full_name||'',navigate:route});
+refreshJourney=journeyCard(journeyRoot,{rpc:journeyRpc({token:code?.token}),name:student.name||student.full_name||'',navigate:route,awardsRoot:$('studentJourneyAwards')});
 }
 let familyInvite='';
 function readFamilyInvite(){

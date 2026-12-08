@@ -86,7 +86,7 @@ function certificate(name,award){
   },'image/png');
 }
 
-export function journeyCard(root,{rpc,name='',family=false,navigate}){
+export function journeyCard(root,{rpc,name='',family=false,navigate,awardsRoot=null}){
   if(!root)return null;
   let pending=false,lastPercent=null,first=true,detailsOpen=false,lastData='';
   async function refresh(){
@@ -130,6 +130,13 @@ export function journeyCard(root,{rpc,name='',family=false,navigate}){
         root.querySelector('.journey-avatar').animate(keyframes,{duration:900,easing:'ease-in-out'});
       }
       if(queen)root.querySelector('[data-journey=certificate]').onclick=()=>certificate(name,queen);
+      if(awardsRoot?.isConnected&&d.awards.length){
+        awardsRoot.innerHTML='<h4>شارات رحلة التميز</h4><ul class="journey-badges">'+d.awards.map(item=>{
+          const badge=levelFor(item.level);
+          return `<li data-earned="true">${badge[1]} ${badge[2]} · ${date(item.date)}</li>`;
+        }).join('')+'</ul>'+(queen?button('تحميل شهادة ملكة الإنجاز','certificate'):'');
+        if(queen)awardsRoot.querySelector('[data-journey=certificate]').onclick=()=>certificate(name,queen);
+      }
       root.querySelectorAll('[data-journey^="task-"]').forEach(el=>{el.onclick=async()=>{
         try{await navigate(d.tasks[Number(el.dataset.journey.slice(5))]);}
         catch{root.querySelector('[data-journey-message]').textContent='تعذّر فتح المهمة الآن. أعيدي فتح القسم.';}
