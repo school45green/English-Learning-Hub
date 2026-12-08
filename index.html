@@ -95,7 +95,7 @@ import {saveStudentSession,readStudentSession,clearStudentSession} from "./asset
 import {familyHero,familyFooter,togetherSection,familyMailSection,mountFamilyMail,mountTeacherFamilyMail,familyTeacherBadge} from "./assets/family.js";
 import {mountStudentHeart,mountTeacherHeart,heartTeacherBadge} from "./assets/heart.js";
 import {mountOfficialExams} from "./assets/official-exams.js?v=20261208-journey";
-import {leadershipFeedbackTile,mountLeadershipFeedback,mountTeacherFeedback,mountLeadershipSettings,watchLeadershipFeedback} from "./assets/leadership-feedback.js";
+import {leadershipFeedbackTile,mountLeadershipFeedback,mountTeacherFeedback,mountLeadershipSettings,mountReusableLeadershipPins,watchLeadershipFeedback} from "./assets/leadership-feedback.js?v=20261208-fixed-pin";
 import {journeyCard,journeyReport} from "./assets/journey.js";
 import {mountStudentRemedial,mountTeacherRemedial,mountRemedialReadOnly} from "./assets/unit1-remedial.js";
 import {byStudentName,groupLabel,groupOptions,matchesStudent,mountGroupTable,tableMarkup} from "./assets/teacher-tables.js";
@@ -179,6 +179,7 @@ const journeyRpc=({token=null,...access}={})=>(p_action,p_data={})=>checked(clie
 const feedbackRpc=({token=null,role,key}={})=>(p_action,p_data={})=>checked(client.rpc('hub_lead_feedback',{
   p_action,p_data:{...(key?{key,login_role:role}:{}),...p_data},p_token:token}));
 const feedbackPinRpc=(p_action,p_data={})=>checked(client.rpc('hub_lead_feedback_pin',{p_action,p_data}));
+const reusablePinRpc=(p_action,p_data={})=>checked(client.rpc('hub_lead_reusable_pin',{p_action,p_data}));
 const starRpc=(name,args)=>checked(client.rpc(name,args));
 const refreshPublicStars=mountPublicStars($('publicStars'),starRpc);
 async function rows(table,columns){
@@ -670,7 +671,7 @@ async function teacherLoad(refresh=false){
     case 15: body='<div id="teacherFluency"></div>';break;
     case 14:
       body=card('بوابة الإدارة', '<p id="leadStatus" role="status"></p>'+form('manageLeadership',select('role','الحساب',leadRoles)+select('action','الإجراء','<option value="issue">عرض الرابط الدائم</option><option value="enable">تفعيل رابط جديد بعد الإلغاء</option><option value="disable">إلغاء الرابط والجلسة</option>'),'تنفيذ')+
-        '<p>يمكن فتح الرابط نفسه طوال العام حتى تلغيه المعلمة. شاركيه على انفراد، فمَن يملكه يستطيع الاطلاع على التقارير.</p><input id="leadKey" dir="ltr" aria-label="رابط الإدارة الخاص" readonly hidden><button id="copyLead" type="button" class="action secondary" hidden>نسخ الرابط</button><div id="leadFeedbackSettings"></div>')+card('دخول الطالبة برمز رباعي',
+        '<p>يمكن فتح الرابط نفسه طوال العام حتى تلغيه المعلمة. شاركيه على انفراد، فمَن يملكه يستطيع الاطلاع على التقارير.</p><input id="leadKey" dir="ltr" aria-label="رابط الإدارة الخاص" readonly hidden><button id="copyLead" type="button" class="action secondary" hidden>نسخ الرابط</button><div id="leadReusablePinSettings"></div><div id="leadFeedbackSettings"></div>')+card('دخول الطالبة برمز رباعي',
       form('issueClassCodes',select('id','الفصل',classOptions),'إصدار رموز الفصل')+
       form('issueStudentCode',select('id','الطالبة',activeOptions),'إصدار أو إعادة تعيين رمز')+
       '<p class="muted">تظهر الرموز عند إصدارها. سلّمي كل طالبة رمزها على انفراد. تنتهي صلاحية الرمز بعد 90 يومًا. إصدار رمز للفصل يشمل الطالبات اللاتي ليس لديهن رمز ساري.</p><div id="studentInvite"></div>'+
@@ -745,6 +746,7 @@ async function teacherLoad(refresh=false){
     };
   }
   if(focusTitle)$('teacherSectionTitle').focus({preventScroll:true});
+  if($('leadReusablePinSettings'))mountReusableLeadershipPins($('leadReusablePinSettings'),reusablePinRpc);
   if($('leadFeedbackSettings'))void mountLeadershipSettings($('leadFeedbackSettings'),feedbackRpc(),feedbackPinRpc);
   if($('manageLeadership')){
     const status=$('leadStatus');
@@ -1871,10 +1873,10 @@ async function showStudentLogin(){
 }
 $('studentToggle').onclick=showStudentLogin;
 
-function openTemporaryLead(invite){
+function openPinLead(invite,reusable=false){
   $('adminToggle').click();
   const root=$('detail');
-  root.innerHTML='<button class="action secondary" id="leadHome">الواجهة الرئيسية</button><h2>دخول الإدارة بالرابط المؤقت</h2>'+
+  root.innerHTML='<button class="action secondary" id="leadHome">الواجهة الرئيسية</button><h2>'+(reusable?'دخول الإدارة بالرمز الثابت':'دخول الإدارة بالرابط المؤقت')+'</h2>'+
     form('leadPinLogin',fields('pin','الرمز الرباعي','type="password" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="4"'),'دخول')+
     '<p role="status" id="leadPinError"></p>';
   $('leadHome').onclick=showHome;
@@ -1886,20 +1888,21 @@ function openTemporaryLead(invite){
     if(!/^[0-9]{4}$/.test(pin)){info('leadPinError','أدخلي الرمز الرباعي.',true);return;}
     submit.disabled=true;
     try{
-      const result=await feedbackPinRpc('redeem',{invite,pin});
+      const reply=reusable?reusablePinRpc:feedbackPinRpc;
+      const result=await reply('redeem',{invite,pin});
       if(!login.isConnected)return;
       if(!result?.token){info('leadPinError','الرمز غير صحيح أو الرابط غير صالح للاستخدام.',true);return;}
       sessionStorage.setItem(sessionSlot,result.token);
       await openLead(null);
-    }catch{if(login.isConnected)info('leadPinError','تعذّر الدخول بالرابط المؤقت.',true);}
+    }catch{if(login.isConnected)info('leadPinError','تعذّر الدخول بهذا الرابط.',true);}
     finally{submit.disabled=false;}
   };
 }
 function openLinkedAdmin(){
-  const match=location.hash.match(/^#(school-lead-pin|school-lead|lead)=([a-f0-9]{64})$/);
+  const match=location.hash.match(/^#(school-lead-fixed|school-lead-pin|school-lead|lead)=([a-f0-9]{64})$/);
   if(!match)return false;
   history.replaceState(null,'',location.pathname+location.search);
-  if(match[1]==='school-lead-pin')openTemporaryLead(match[2]);
+  if(match[1]==='school-lead-fixed'||match[1]==='school-lead-pin')openPinLead(match[2],match[1]==='school-lead-fixed');
   else void openLead(match[2],match[1]==='school-lead');
   return true;
 }
