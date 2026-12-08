@@ -80,5 +80,55 @@ assert.equal((await note('own',{},vice)).role,'vice_principal');
 assert.equal((await note('own',{},principal)).role,'principal');
 for(let i=0;i<5;i++)assert.equal(await pin('redeem',{invite:limited.invite,pin:limited.pin==='1234'?'5678':'1234'}),null);
 assert.equal(await pin('redeem',limited),null);
+await db.exec(`
+  create schema vault;
+  create table vault.decrypted_secrets(id uuid primary key,decrypted_secret text);
+  create function vault.create_secret(text) returns uuid language sql as $$
+    insert into vault.decrypted_secrets values(gen_random_uuid(),$1) returning id
+  $$;
+  create function vault.update_secret(uuid,text) returns void language sql as $$
+    update vault.decrypted_secrets set decrypted_secret=$2 where id=$1
+  $$;
+`);
+await db.exec(await readFile(new URL('../supabase/migrations/20261208150500_reusable_lead_pin.sql',import.meta.url),'utf8'));
+const fixed=async(op,data)=>(await db.query('select public.hub_lead_reusable_pin($1,$2) value',[op,data])).rows[0].value;
+await assert.rejects(fixed('show',{role:'principal'}),/insufficient_privilege/);
+await who(teacher);
+const principalPin=await fixed('show',{role:'principal'});
+const vicePin=await fixed('show',{role:'vice_principal'});
+assert.notEqual(principalPin.pin,vicePin.pin);
+assert.notEqual(principalPin.invite,vicePin.invite);
+assert.match(principalPin.invite,/^[0-9a-f]{64}$/);
+await who('');
+assert.equal(await fixed('redeem',{pin:principalPin.pin}),null);
+assert.equal(await fixed('redeem',{invite:principalPin.invite,pin:vicePin.pin}),null);
+const entered=await fixed('redeem',principalPin);
+const enteredAgain=await fixed('redeem',principalPin);
+assert.notEqual(entered.token,enteredAgain.token);
+assert.equal((await note('own',{},entered.token)).role,'principal');
+assert.equal((await note('own',{},(await fixed('redeem',vicePin)).token)).role,'vice_principal');
+for(let i=0;i<5;i++)assert.equal(await fixed('redeem',{invite:principalPin.invite,pin:vicePin.pin}),null);
+assert.equal(await fixed('redeem',principalPin),null);
+await who(teacher);
+assert.equal((await fixed('status',{role:'principal'})).locked,true);
+await fixed('unlock',{role:'principal'});
+await who('');
+assert.equal((await note('own',{},(await fixed('redeem',principalPin)).token)).role,'principal');
+await who(teacher);
+const renewed=await fixed('renew',{role:'principal'});
+assert.notEqual(renewed.invite,principalPin.invite);
+await who('');
+assert.equal(await fixed('redeem',principalPin),null);
+await assert.rejects(note('own',{},enteredAgain.token),/insufficient_privilege/);
+assert.equal((await note('own',{},principal)).role,'principal');
+await db.query("update hub_internal.leadership_accounts set standing_hash='c'::bytea where role='vice_principal'");
+assert.equal(await fixed('redeem',vicePin),null);
+await who(teacher);
+const afterReenable=await fixed('renew',{role:'vice_principal'});
+assert.equal((await fixed('status',{role:'vice_principal'})).active,true);
+await fixed('revoke',{role:'vice_principal'});
+await who('');
+assert.equal(await fixed('redeem',afterReenable),null);
+console.log('PASS: repeat sign-in, role-specific credentials, lockout, reactivation, rotation, revocation, and independent permanent links.');
 await db.close();
 console.log('PASS: independent views, immutable opinions, idempotent send, teacher inbox, single-use PIN, wrong-attempt lockout, permanent session preservation.');

@@ -280,3 +280,56 @@ export async function mountLeadershipSettings(root,feedback,pins){
   }catch{}
   void statusForPin();
 }
+
+export function mountReusableLeadershipPins(root,rpc){
+  if(!root)return;
+  root.className='lead-feedback';
+  root.innerHTML=`<h4>روابط الإدارة بالرموز الثابتة</h4><p>يمكن استخدام الرابط المخصص ورمزه الرباعي في كل زيارة.</p>
+    <label>الحساب <select data-fixed-role>${roleOptions()}</select></label>
+    ${buttons('show','عرض الرابط والرمز الثابت')}${buttons('renew','تجديد الرابط والرمز')}
+    ${buttons('unlock','فتح المحاولات')}${buttons('revoke','إلغاء الرمز الثابت')}
+    <p role="status" data-fixed-status></p><div data-fixed-result></div>`;
+  const role=root.querySelector('[data-fixed-role]');
+  const status=root.querySelector('[data-fixed-status]');
+  const result=root.querySelector('[data-fixed-result]');
+  const controls=[...root.querySelectorAll('[data-lead-feedback]')];
+  let sequence=0;
+  async function refresh(){
+    const seq=++sequence;
+    const chosen=role.value;
+    try{
+      const current=await rpc('status',{role:chosen});
+      if(!root.isConnected||seq!==sequence||chosen!==role.value)return;
+      status.textContent=current.active?(current.locked?'الرمز موقوف بعد خمس محاولات خاطئة. اختاري فتح المحاولات.':'الرمز الثابت مفعّل.'):'الرمز الثابت غير مفعّل لهذا الحساب.';
+    }catch{if(seq===sequence)status.textContent='تعذّر تحميل حالة الرمز الثابت.';}
+  }
+  role.onchange=()=>{result.replaceChildren();void refresh();};
+  for(const control of controls){
+    control.onclick=async()=>{
+      const action=control.dataset.leadFeedback;
+      if((action==='renew'||action==='revoke')&&!confirm(action==='renew'?
+        'هل تريدين استبدال الرابط المخصص ورمزه الثابت؟':'هل تريدين إيقاف هذا الرابط ورمزه الثابت؟'))return;
+      sequence++;role.disabled=true;controls.forEach(b=>b.disabled=true);result.replaceChildren();
+      status.textContent='';
+      try{
+        const value=await rpc(action,{role:role.value});
+        if(!root.isConnected)return;
+        if(action==='show'||action==='renew'){
+          const link=new URL(location.pathname,location.origin);
+          link.hash='school-lead-fixed='+value.invite;
+          result.innerHTML=`<label>الرابط الخاص بالرمز الثابت <input dir="ltr" readonly value="${esc(link.href)}"></label>
+            <p>الرمز الرباعي <strong dir="ltr">${esc(value.pin)}</strong></p>
+            ${buttons('copy','نسخ الرابط')}`;
+          result.querySelector('button').onclick=async()=>{
+            const input=result.querySelector('input');
+            try{await navigator.clipboard.writeText(input.value);status.textContent='نُسخ الرابط.';}
+            catch{input.select();status.textContent='يمكنكِ نسخ الرابط المحدد.';}
+          };
+        }
+        await refresh();
+      }catch(e){status.textContent=e.message||'تعذّر تنفيذ الطلب.';}
+      finally{role.disabled=false;controls.forEach(b=>b.disabled=false);}
+    };
+  }
+  void refresh();
+}

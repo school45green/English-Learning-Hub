@@ -181,6 +181,13 @@ jobs:
                   }
                   return {data:{role,name:label(role),entries:saved(role)}};
                 }
+                if(name==='hub_lead_reusable_pin'){
+                  const op=args.p_action,d=args.p_data;
+                  if(op==='status')return {data:{active:true,locked:false}};
+                  if(op==='show')return {data:d.role==='principal'?{invite:'e'.repeat(64),pin:'0391'}:{invite:'f'.repeat(64),pin:'9042'}};
+                  if(op==='redeem')return d.invite==='e'.repeat(64)&&d.pin==='0391'?{data:{token:'test-session'}}:
+                    d.invite==='f'.repeat(64)&&d.pin==='9042'?{data:{token:'vice-session'}}:{data:null};
+                }
                 if(name==='hub_lead_feedback_pin'){
                   const op=args.p_action,d=args.p_data;
                   if(op==='issue')return {data:{invite:'d'.repeat(64),pin:'0137'}};
@@ -683,6 +690,14 @@ jobs:
               assert.equal(await viceBox.getByText(notes[0][2],{exact:true}).count(),0);
               await page.locator('#teacherBack').click();
               await page.locator('#teacherNav').getByRole('button',{name:/صلاحيات الدخول/}).click();
+              const fixedPins=page.locator('#leadReusablePinSettings');
+              const roleLinks=[];
+              for(const [role,code,heading] of [['principal','0391','رؤية المديرة'],['vice_principal','9042','رؤية الوكيلة']]){
+                await fixedPins.locator('[data-fixed-role]').selectOption(role);
+                await fixedPins.getByRole('button',{name:'عرض الرابط والرمز الثابت'}).click();
+                await fixedPins.getByText(code,{exact:true}).waitFor();
+                roleLinks.push({link:await fixedPins.locator('[data-fixed-result] input').inputValue(),code,heading});
+              }
               const pinSettings=page.locator('#leadFeedbackSettings');
               await pinSettings.locator('[data-pin-role]').selectOption('vice_principal');
               await pinSettings.getByRole('button',{name:'إصدار رابط ورمز جديد'}).click();
@@ -699,6 +714,14 @@ jobs:
               await page.getByRole('button',{name:/رؤية الوكيلة/}).waitFor();
               await page.locator('#leadExit').click();
               assert.deepEqual(errors,[]);
+              for(const {link,code,heading} of [...roleLinks,roleLinks[0]]){
+                await page.goto(link);
+                const login=page.locator('#leadPinLogin');
+                await login.locator('input').fill(code);
+                await login.getByRole('button',{name:'دخول'}).click();
+                await page.getByRole('button',{name:heading}).waitFor();
+                await page.locator('#leadExit').click();
+              }
               if(name==='iPhone 13'){await context.close();continue}
               await home();
               const stars=page.locator('#publicStars');
